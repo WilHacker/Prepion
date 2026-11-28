@@ -30,7 +30,11 @@
     "app:celular": "node scripts/dev.mjs flutter phone",
     "app:apk": "cd app && flutter build apk --release --split-per-abi",
     "app:apk:debug": "cd app && flutter build apk --debug",
-    "app:gen": "cd app && dart run build_runner build --delete-conflicting-outputs"
+    "app:gen": "cd app && dart run build_runner build --delete-conflicting-outputs",
+    "web:dev": "cd web && pnpm run dev",
+    "web:build": "cd web && pnpm run build",
+    "web:preview": "cd web && pnpm run preview",
+    "lint:web": "cd web && pnpm run typecheck"
   },
   "config": {
     "commitizen": {

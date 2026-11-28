@@ -19,6 +19,7 @@ const PUERTO_API = 8800;
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIR_BACKEND = path.join(RAIZ, 'backend');
 const DIR_APP = path.join(RAIZ, 'app');
+const DIR_WEB = path.join(RAIZ, 'web');
 const RUTA_PID = path.join(os.tmpdir(), 'prepion-backend.pid');
 const RUTA_LOG = path.join(os.tmpdir(), 'prepion-backend.log');
 
@@ -429,16 +430,21 @@ async function setupInicial(args) {
 
   prepararEnvSiFalta();
 
-  console.log('\n▶ [1/4] Instalando herramientas raíz y hooks de Git (pnpm install)...');
+  console.log('\n▶ [1/5] Instalando herramientas raíz y hooks de Git (pnpm install)...');
   ejecutar('pnpm', ['install']);
 
-  console.log('\n▶ [2/4] Instalando dependencias del backend (uv sync --all-groups)...');
+  console.log('\n▶ [2/5] Instalando dependencias del backend (uv sync --all-groups)...');
   ejecutar('uv', ['sync', '--all-groups'], { cwd: DIR_BACKEND });
 
-  console.log('\n▶ [3/4] Instalando dependencias de Flutter (flutter pub get)...');
+  console.log('\n▶ [3/5] Instalando dependencias de Flutter (flutter pub get)...');
   ejecutar('flutter', ['pub', 'get'], { cwd: DIR_APP });
 
-  console.log('\n▶ [4/4] Levantando PostgreSQL en Docker y aplicando migraciones...');
+  if (existsSync(path.join(DIR_WEB, 'package.json'))) {
+    console.log('\n▶ [4/5] Instalando dependencias de la web (pnpm install en web/)...');
+    ejecutar('pnpm', ['install'], { cwd: DIR_WEB });
+  }
+
+  console.log('\n▶ [5/5] Levantando PostgreSQL en Docker y aplicando migraciones...');
   const dockerOk = ejecutarSilencioso('docker', ['info']).status === 0;
   if (!dockerOk) {
     console.warn(

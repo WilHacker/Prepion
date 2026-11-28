@@ -7,6 +7,7 @@
 [![Abstracthon 2026](https://img.shields.io/badge/Hackat%C3%B3n-Abstracthon%202026-F86624?style=for-the-badge)](https://github.com/WilHacker/Prepion)
 [![Track Educación](https://img.shields.io/badge/Track-02%20Educaci%C3%B3n-2D9CDB?style=for-the-badge)](#)
 [![Flutter](https://img.shields.io/badge/Flutter-3.50.1-02569B?style=for-the-badge&logo=flutter&logoColor=white)](app/README.md)
+[![React](https://img.shields.io/badge/React-Vite%20%2B%20Tailwind-61DAFB?style=for-the-badge&logo=react&logoColor=0B1320)](web/README.md)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Python%203.13-009688?style=for-the-badge&logo=fastapi&logoColor=white)](backend/README.md)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](docker-compose.yml)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](docker-compose.yml)
@@ -484,6 +485,9 @@ Prepion/
 │   │   └── features/            health · auth · cuentas · configuracion · examenes · preguntas · conocimiento · sincronizacion · reportes · administracion
 │   ├── migrations/              Alembic (versions/)
 │   └── tests/                   Espejo de app/
+├── web/                         Portal web en React + Vite + TypeScript + Tailwind (ver web/README.md)
+│   ├── public/                  logo_prepion.png
+│   └── src/                     app/ (router, providers) · features/landing/ · shared/ (Axios, TanStack Query, env)
 ├── data/                        PDFs, borradores CSV e imágenes locales (no versionados)
 ├── docs/                        ESTANDARES.md, HISTORIAS_DE_USUARIO.md, brand_ui_design_system_skill.md
 ├── scripts/                     dev.mjs (orquestador local) · verificar-cobertura.mjs
@@ -508,6 +512,8 @@ Prepion/
 | Correr la app en emulador | `pnpm run app:emulador` |
 | Correr la app en celular físico | `pnpm run app:celular` |
 | Compilar APK release | `pnpm run app:apk` |
+| Levantar página web en local (`:5173`) | `pnpm run web:dev` |
+| Compilar y verificar tipos de `web/` | `pnpm run web:build` |
 | Tareas de ML bajo demanda | `docker compose run --rm ml <comando>` |
 | Borrar BD local y empezar de cero | `docker compose down -v` *(⚠️ elimina datos locales)* |
 
@@ -531,7 +537,7 @@ pnpm run check
 git add <archivos>
 pnpm run commit
 ```
-Alcances permitidos: `app`, `backend`, `ml`, `docker`, `ci`, `docs`, `deps`.
+Alcances permitidos: `app`, `backend`, `web`, `ml`, `docker`, `ci`, `docs`, `deps`.
 
 ---
 
@@ -576,6 +582,7 @@ Proyecto desarrollado para la **Hackatón Abstracthon 2026** (Track 02 · Educac
 ## 📚 Documentación adicional
 
 - [`backend/README.md`](backend/README.md) — API, endpoints, migraciones Alembic, scraping y pipeline ML
-- [`app/README.md`](app/README.md) — App Flutter, Drift v4, compilación APK y paquetes
+- [`app/README.md`](app/README.md) — App Flutter, Drift v5, compilación APK y paquetes
+- [`web/README.md`](web/README.md) — Portal web React + Vite + Tailwind, Axios, TanStack Query y React Router
 - [`docs/ESTANDARES.md`](docs/ESTANDARES.md) — Estándares de código, idioma híbrido y arquitectura
 - [`docs/HISTORIAS_DE_USUARIO.md`](docs/HISTORIAS_DE_USUARIO.md) — Historias de usuario, contrato API y backlog

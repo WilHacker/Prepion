@@ -11,6 +11,7 @@
 ## Estructura
 - `app/` — App móvil en Flutter (Android; iOS con el mismo código).
 - `backend/` — API en FastAPI + PostgreSQL, y scripts de ML/extracción (grupo `ml` de uv).
+- `web/` — Página web en React + Vite + TypeScript + Tailwind CSS.
 - `docker-compose.yml` — postgres y api (con migraciones y programador interno al arrancar) y ml (perfil `ml`).
 - Puertos: en esta PC Windows/Hyper-V reserva rangos de puertos que cambian al reiniciar (ver `netsh interface ipv4 show excludedportrange protocol=tcp`); por eso la API usa **8800**.
 
