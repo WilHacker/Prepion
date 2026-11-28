@@ -1,4 +1,10 @@
+<div align="center">
+
+<img src="public/logo_prepion.png" alt="Logo de Prepion" width="96" />
+
 # Prepion Web
+
+</div>
 
 Portal web de **Prepion** construido con **React 19 + Vite 6 + TypeScript + Tailwind CSS v4**, configurado con **Axios**, **TanStack Query** y **React Router**.
 

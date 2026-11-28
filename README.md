@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="app/assets/icon/logo_prepion.png" alt="Logo de Prepion" width="110" />
+
 # ⚡ Prepion
 
 **App móvil gratuita y offline-first para preparar el examen de ingreso a la Facultad de Ciencias y Tecnología (FCyT — UMSS) con preguntas de exámenes reales.**
