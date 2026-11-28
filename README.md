@@ -25,46 +25,41 @@
 4. [Configuración y puesta en marcha (una sola vez)](#-4-configuración-y-puesta-en-marcha-una-sola-vez)
 5. [Arquitectura Cliente–Servidor (Diagramas)](#-5-arquitectura-clienteservidor-diagramas)
 6. [Diseño de Bases de Datos (Servidor y Móvil)](#-6-diseño-de-bases-de-datos-servidor-y-móvil)
-7. [Flujos del Sistema: App Móvil, Scraping n8n y ML](#-7-flujos-del-sistema-app-móvil-scraping-n8n-y-ml)
+7. [Flujos del Sistema: App Móvil, Programador Interno y ML](#-7-flujos-del-sistema-app-móvil-programador-interno-y-ml)
 8. [Estructura del monorepo](#-8-estructura-del-monorepo)
 9. [Trabajar día a día](#-9-trabajar-día-a-día)
 10. [Calidad, pruebas y commits](#-10-calidad-pruebas-y-commits)
-11. [Solución de problemas](#-11-solución-de-problemas)
-12. [Equipo y Autores](#-12-equipo-y-autores)
+11. [Agentes y skills de IA incluidos](#-11-agentes-y-skills-de-ia-incluidos)
+12. [Solución de problemas](#-12-solución-de-problemas)
+13. [Equipo y Autores](#-13-equipo-y-autores)
 
 ---
 
 ## 🚀 1. Cómo iniciar rápido (resumen)
 
-Si ya tienes las herramientas de la [Sección 2](#-2-qué-necesitas-instalar), levanta todo el entorno local en 5 pasos:
+Si ya tienes las herramientas de la [Sección 2](#-2-qué-necesitas-instalar), levanta todo el entorno local en 4 pasos:
 
 ```bash
 # 1. Clonar el repositorio
 git clone https://github.com/WilHacker/Prepion.git
 cd Prepion
 
-# 2. Configurar variables de entorno (.env)
-cp .env.example .env
+# 2. Instalación inicial automática (Node/pnpm, backend uv, Flutter y plantilla .env)
+pnpm run setup
 # Edita .env con tus contraseñas, RECOLECCION_TOKEN y JWT_SECRETO
 
-# 3. Instalar hooks/calidad en raíz, dependencias de backend y de app
-pnpm install
-cd backend && uv sync --all-groups && cd ..
-cd app && flutter pub get && cd ..
+# 3. Levantar PostgreSQL y la API (con migraciones y programador interno)
+pnpm run todo:prender
 
-# 4. Levantar PostgreSQL y la API (con migraciones) en Docker
-docker compose up -d --build
-
-# 5. Verificar que todo compila y pasa pruebas (>= 80 % cobertura)
+# 4. Verificar que todo compila y pasa pruebas (>= 80 % cobertura)
 pnpm run check
 ```
 
-Luego corre la app móvil en tu emulador o celular desde `app/`:
+Luego corre la app móvil en tu emulador o celular:
 ```bash
-cd app
-flutter run
+pnpm run app:emulador
 # O en celular físico por USB en la misma Wi-Fi:
-flutter run --dart-define=API_URL=http://<IP-DE-TU-PC>:8800
+pnpm run app:celular
 ```
 
 ---
@@ -74,7 +69,7 @@ flutter run --dart-define=API_URL=http://<IP-DE-TU-PC>:8800
 | Herramienta | Versión probada | Para qué se usa |
 |---|---|---|
 | **Git** | 2.5x | Clonar el repositorio y controlar versiones |
-| **Docker Desktop** (con Compose) | Docker 29 · Compose 5 | Correr PostgreSQL, API (con migraciones), ML y n8n (opcional) |
+| **Docker Desktop** (con Compose) | Docker 29 · Compose 5 | Correr PostgreSQL, API (con migraciones y programador interno) y ML bajo demanda |
 | **Python** | 3.13 | Backend FastAPI y scripts de extracción/ML |
 | **uv** | 0.12 | Gestor rápido de entornos y paquetes Python |
 | **Node.js** | 22 o superior | Herramientas de calidad del monorepo |
@@ -182,34 +177,33 @@ cp .env.example .env
 | `POSTGRES_PASSWORD` | Sí | Contraseña de PostgreSQL (úsalas igual en `DATABASE_URL`) |
 | `POSTGRES_DB` | Sí | Nombre de la base de datos (`prepion`) |
 | `DATABASE_URL` | Sí (local) | Cadena SQLAlchemy/psycopg para correr el backend desde la PC; Docker Compose la arma internamente |
-| `RECOLECCION_TOKEN` | Para n8n/ML | Token que protege `POST /api/examenes/recolectar` y `POST /api/conocimiento/recalibrar` |
+| `RECOLECCION_TOKEN` | Opcional | Token que protege `POST /api/examenes/recolectar` y `POST /api/conocimiento/recalibrar` por HTTP |
 | `EXAMENES_PDF_DIR` | Opcional | Carpeta local de PDF descargados (`../data/examenes_pdf` en PC; `/srv/data/examenes_pdf` en Docker) |
+| `PROGRAMADOR_ACTIVO` | Opcional | Activa el programador interno de FastAPI (`true` por defecto; reemplaza a n8n) |
+| `RECOLECCION_MESES` / `RECOLECCION_CADA_DIAS` | Opcional | Meses (`12,1,2,6,7,8`) y frecuencia en días (`7`) del scraping automático |
+| `RECALIBRACION_CADA_DIAS` | Opcional | Frecuencia en días (`1`) de recalibración IRT/BKT |
 | `JWT_SECRETO` | Sí (auth) | Secreto largo (≥ 32 caracteres) para firmar tokens JWT de sesión |
 | `ADMIN_CORREO` / `ADMIN_CONTRASENA` | Para admin | Credenciales iniciales para crear la cuenta administradora con `pnpm run admin:crear` |
 
 > `.env` **nunca** se sube a Git (está en `.gitignore`). Puedes generar tokens seguros con:
 > `python -c "import secrets; print(secrets.token_urlsafe(32))"`
 
-### 4.2 Levantar servicios en Docker y verificar puertos
+### 4.2 Levantar servicios y verificar puertos
 ```bash
 docker compose up -d --build
 ```
-Esto levanta **`postgres`** → **`api`** (que aplica Alembic `upgrade head` al arrancar). **`n8n`** es opcional y no arranca solo: `docker compose --profile automatizacion up -d n8n`.
+Esto levanta **`postgres`** → **`api`** (que aplica Alembic `upgrade head` y activa el programador interno al arrancar).
 
 | Servicio | URL / Puerto | Propósito |
 |---|---|---|
-| **API FastAPI** | <http://localhost:8800/api/health> | Healthcheck (`{"estado":"ok"}`) |
+| **API FastAPI** | <http://localhost:8800/api/health> | Healthcheck (`{"estado":"ok"}`) y programador interno |
 | **Swagger / OpenAPI** | <http://localhost:8800/docs> | Documentación interactiva de endpoints |
-| **n8n** (opcional, perfil `automatizacion`) | <http://localhost:5678> | Automatización diaria de scraping (03:00) y recalibración ML (03:30) |
 | **PostgreSQL 16** | `localhost:5432` | Base de datos relacional del servidor |
 
 > **Nota sobre puertos en Windows:** Hyper-V/Windows suele reservar el rango `7966–8065` (que incluye `8000` y `8025`). Por eso la API expone **`8800`**. Esos rangos cambian al reiniciar; revísalos con `netsh interface ipv4 show excludedportrange protocol=tcp`.
 
-### 4.3 Cargar flujos de n8n y cuenta admin (opcional)
+### 4.3 Crear cuenta administradora (opcional)
 ```bash
-# Importar y activar los flujos de n8n (recolección y recalibración ML)
-pnpm run n8n:importar
-
 # Crear cuenta administradora definida en .env
 pnpm run admin:crear
 ```
@@ -218,7 +212,7 @@ pnpm run admin:crear
 
 ## 🏗️ 5. Arquitectura Cliente–Servidor (Diagramas)
 
-Prepion sigue una arquitectura **offline-first híbrida**: el celular ejecuta la práctica, el algoritmo **FSRS** y el cálculo local **BKT** sin conexión; el servidor **FastAPI + PostgreSQL + n8n** centraliza cuentas, banco oficial, sincronización en lote y recalibración **IRT** del modelo de conocimiento.
+Prepion sigue una arquitectura **offline-first híbrida**: el celular ejecuta la práctica, el algoritmo **FSRS** y el cálculo local **BKT** sin conexión; el servidor **FastAPI + PostgreSQL** centraliza cuentas, banco oficial, sincronización en lote, programador interno y recalibración **IRT** del modelo de conocimiento.
 
 ### 5.1 Vista general Cliente–Servidor e Infraestructura Docker
 
@@ -227,20 +221,18 @@ flowchart LR
     subgraph Cliente["📱 Cliente Móvil (Flutter · Android / iOS)"]
         UI["UI por Features<br/>(Inicio, Práctica, Progreso, Config, Cuentas)"]
         FSRS["Motor FSRS + BKT Local"]
-        DRIFT[("SQLite / Drift v4<br/>(Banco + Tarjetas + Cola Sync)")]
+        DRIFT[("SQLite / Drift v5<br/>(Banco + Tarjetas + Colas Sync/Reportes)")]
         NOTIF["Notificaciones Locales<br/>(Recordatorio diario offline)"]
         UI --> FSRS --> DRIFT
         UI --> NOTIF
     end
 
     subgraph Docker["🐳 Servidor Local / Demo (Docker Compose)"]
-        API["FastAPI (:8800)<br/>Arquitectura Hexagonal + Features"]
-        PG[("PostgreSQL 16 (:5432)<br/>8 tablas · Alembic")]
-        N8N["n8n (:5678)<br/>Cron 03:00 y 03:30"]
-        ML["Contenedor ML (perfil bajo demanda)<br/>PyMuPDF · girth · pyBKT · sympy"]
+        API["FastAPI (:8800)<br/>Hexagonal + Programador interno"]
+        PG[("PostgreSQL 16 (:5432)<br/>9 tablas · Alembic")]
+        ML["Contenedor ML (perfil bajo demanda)<br/>PyMuPDF · girth · numpy"]
 
         API <--> PG
-        N8N -->|"X-Recoleccion-Token"| API
         ML -->|"CLI publicar / calibrar"| PG
     end
 
@@ -435,7 +427,7 @@ erDiagram
 
 ---
 
-## 🔄 7. Flujos del Sistema: App Móvil, Scraping n8n y ML
+## 🔄 7. Flujos del Sistema: App Móvil, Programador Interno y ML
 
 ### 7.1 Flujo del Estudiante en la App (Offline-First + Sync)
 
@@ -462,11 +454,11 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    P1["1. Portal SAGAA FCyT<br/>(PDFs oficiales)"] -->|"n8n 03:00 / POST /api/examenes/recolectar"| P2["2. Descarga segura<br/>data/examenes_pdf/"]
+    P1["1. Portal SAGAA FCyT<br/>(PDFs oficiales)"] -->|"Programador interno / POST /api/examenes/recolectar"| P2["2. Descarga segura<br/>data/examenes_pdf/"]
     P2 -->|"CLI extraer (PyMuPDF)"| P3["3. Borrador CSV +<br/>imágenes PNG fórmulas"]
     P3 -->|"Curación manual<br/>(doble verificación)"| P4["4. CSV estado=publicada"]
     P4 -->|"CLI exportar / publicar"| P5["5. banco_semilla.json<br/>+ PostgreSQL banco_versiones"]
-    P5 -->|"n8n 03:30 / POST /api/conocimiento/recalibrar<br/>(IRT Rasch 1PL + BKT)"| P6["6. Paquete Conocimiento<br/>GET /api/paquetes-conocimiento/actual"]
+    P5 -->|"Programador interno / POST /api/conocimiento/recalibrar<br/>(IRT Rasch 1PL + BKT)"| P6["6. Paquete Conocimiento<br/>GET /api/paquetes-conocimiento/actual"]
 ```
 
 ---
@@ -475,29 +467,32 @@ flowchart LR
 
 ```text
 Prepion/
+├── .agents/                     Skills y agentes IA compartidos por el equipo (Antigravity / Codex)
+│   ├── skills/                  ub-mode, flutter-*, python-review, fastapi-review, security-scan, tdd-workflow...
+│   └── agents/                  flutter-reviewer, python-reviewer, fastapi-reviewer, security-reviewer...
 ├── app/                         App móvil en Flutter (ver app/README.md)
 │   ├── lib/
 │   │   ├── main.dart            Arranque: ProviderScope + sobrescrituras + notificaciones
 │   │   ├── app/                 prepion_app.dart, router.dart, theme.dart, integracion_preferencias.dart
-│   │   ├── shared/              config/, network/ (Dio), database/ (Drift v4), notifications/
-│   │   └── features/            inicio · configuracion · practica · progreso · conocimiento · cuentas · sincronizacion
+│   │   ├── shared/              config/, network/ (Dio), database/ (Drift v5), notifications/
+│   │   └── features/            inicio · configuracion · practica · progreso · conocimiento · cuentas · sincronizacion · reportes
 │   ├── assets/datos/            banco_semilla.json y parametros_conocimiento.json embebidos
 │   ├── assets/imagenes/         Fórmulas y gráficos recortados de exámenes reales
 │   └── test/                    Espejo de lib/
 ├── backend/                     API en FastAPI + PostgreSQL + ML (ver backend/README.md)
 │   ├── app/
-│   │   ├── main.py              create_app() y routers /api/*
-│   │   ├── core/                config.py, database.py, errors.py (RFC 9457), models.py
+│   │   ├── main.py              create_app(), lifespan del programador y routers /api/*
+│   │   ├── core/                config.py, database.py, errors.py (RFC 9457), models.py, programador.py, seguridad.py
 │   │   ├── shared/              DominioError, TablaBase (UUID + timestamps)
-│   │   └── features/            health · auth · cuentas · configuracion · examenes · preguntas · conocimiento · sincronizacion · reportes
+│   │   └── features/            health · auth · cuentas · configuracion · examenes · preguntas · conocimiento · sincronizacion · reportes · administracion
 │   ├── migrations/              Alembic (versions/)
 │   └── tests/                   Espejo de app/
-├── n8n/flujos/                  Flujos exportados de recolección y recalibración
 ├── data/                        PDFs, borradores CSV e imágenes locales (no versionados)
 ├── docs/                        ESTANDARES.md, HISTORIAS_DE_USUARIO.md, brand_ui_design_system_skill.md
-├── scripts/                     verificar-cobertura.mjs
-├── docker-compose.yml           postgres, api, ml (perfil), n8n (perfil)
+├── scripts/                     dev.mjs (orquestador local) · verificar-cobertura.mjs
+├── docker-compose.yml           postgres, api (migra y programa tareas), ml (perfil)
 ├── package.json                 Scripts pnpm, husky, lint-staged, commitlint, commitizen
+├── AGENTS.md                    Reglas obligatorias para agentes de IA
 └── .env.example                 Plantilla de variables de entorno
 ```
 
@@ -507,12 +502,15 @@ Prepion/
 
 | Tarea | Comando |
 |---|---|
-| Levantar los servicios | `docker compose up -d` |
-| Detener servicios | `docker compose stop` |
-| Ver logs de la API | `docker compose logs -f api` |
-| Reconstruir tras cambiar dependencias del backend | `docker compose up -d --build` |
-| Correr la app en emulador | `cd app && flutter run` |
-| Correr la app en celular físico | `cd app && flutter run --dart-define=API_URL=http://<IP-de-tu-PC>:8800` |
+| Instalación inicial (primera vez) | `pnpm run setup` |
+| Encender PostgreSQL + API local | `pnpm run todo:prender` |
+| Apagar PostgreSQL + API | `pnpm run todo:apagar` |
+| Estado del backend local | `pnpm run backend:estado` |
+| Levantar todo en Docker | `docker compose up -d` |
+| Ver logs de la API (Docker) | `docker compose logs -f api` |
+| Correr la app en emulador | `pnpm run app:emulador` |
+| Correr la app en celular físico | `pnpm run app:celular` |
+| Compilar APK release | `pnpm run app:apk` |
 | Tareas de ML bajo demanda | `docker compose run --rm ml <comando>` |
 | Borrar BD local y empezar de cero | `docker compose down -v` *(⚠️ elimina datos locales)* |
 
@@ -520,13 +518,13 @@ Prepion/
 
 ## ✅ 10. Calidad, pruebas y commits
 
-El repositorio exige calidad automática antes de subir cambios (no usar `--no-verify`):
+El repositorio exige calidad automática antes de subir cambios (nunca saltarse los hooks de Git):
 
 | Momento | Qué se ejecuta |
 |---|---|
 | `git commit` | `lint-staged` formatea/lintea archivos modificados (`ruff` / `dart format`) y `commitlint` valida el mensaje |
 | `git push` | `pnpm run check`: formato, lint, tipos (`mypy`, `flutter analyze --fatal-infos`) y pruebas con **cobertura ≥ 80 %** |
-| GitHub Actions | CI completa en PR y `main`, incluyendo pruebas de migraciones Alembic sobre PostgreSQL |
+| GitHub Actions | CI completa en PR, `develop` y `main`, incluyendo pruebas de migraciones Alembic sobre PostgreSQL |
 
 ```bash
 # Verificar todo en local antes de subir
@@ -540,20 +538,38 @@ Alcances permitidos: `app`, `backend`, `ml`, `docker`, `ci`, `docs`, `deps`.
 
 ---
 
-## 🔧 11. Solución de problemas
+## 🤖 11. Agentes y skills de IA incluidos
+
+El repositorio incluye las reglas, skills y agentes configurados para trabajar en Prepion sin que el equipo tenga que instalarlos manualmente. Cualquier herramienta compatible con `AGENTS.md` y `.agents/` (como Antigravity o Codex) los descubre automáticamente al clonar el proyecto:
+
+- **Reglas obligatorias:** [`AGENTS.md`](AGENTS.md) (sin `git commit`/`git push` automáticos, costo cero, desarrollo local, `pnpm run check` obligatorio y secretos solo en `.env`).
+- **Skills en [`.agents/skills/`](.agents/skills/):**
+  - `ub-mode`: principios de código limpio (Robert C. Martin) para refactors y cambios seguros.
+  - `flutter-review`, `flutter-test`, `flutter-build`: revisión, TDD y resolución de builds en `app/`.
+  - `python-review`, `fastapi-review`: revisión de código Python/FastAPI en `backend/`.
+  - `security-scan`: auditoría de secretos y seguridad (usa `npx ecc-agentshield scan --path .`).
+  - `tdd-workflow`, `code-review`, `verification-loop`: flujo TDD, revisión de cambios y verificación previa a entrega.
+- **Agentes en [`.agents/agents/`](.agents/agents/):**
+  - `flutter-reviewer`, `dart-build-resolver`, `python-reviewer`, `fastapi-reviewer`, `database-reviewer`, `security-reviewer`, `code-reviewer`, `tdd-guide`, `design-system-evaluator`.
+
+> Ningún agente ni skill externo es requisito para compilar, probar o ejecutar Prepion; todo el proyecto funciona de forma independiente con `pnpm run setup` y `pnpm run check`.
+
+---
+
+## 🔧 12. Solución de problemas
 
 | Síntoma | Solución |
 |---|---|
 | Docker falla en puerto `8000` o `8025` | Windows/Hyper-V reserva puertos (`7966–8065`). Usa **`8800`** (API) |
 | `flutter` o `adb` no reconocido en terminal | Cierra y reabre la terminal/editor tras editar el `PATH` |
 | APK falla pidiendo NDK `28.2.13676358` o SDK `37` | Instalarlos en Android Studio → *SDK Manager* (ver [3.6](#36-android-studio-y-componentes-del-sdk)) |
-| `flutter analyze` falla por paquetes faltantes | Corre `cd app && flutter pub get` en tu terminal local |
+| `flutter analyze` falla por paquetes faltantes | Corre `pnpm run setup` o `cd app && flutter pub get` |
 | Error `DATABASE_URL` al iniciar backend | Verifica `.env` en la raíz con `cp .env.example .env` |
-| `POST /api/examenes/recolectar` responde `503` | Define `RECOLECCION_TOKEN` en `.env` y reinicia el contenedor `api` |
+| `POST /api/examenes/recolectar` responde `503` | Define `RECOLECCION_TOKEN` en `.env` y reinicia la API |
 
 ---
 
-## 👥 12. Equipo y Autores
+## 👥 13. Equipo y Autores
 
 Proyecto desarrollado para la **Hackatón Abstracthon 2026** (Track 02 · Educación) por el equipo **GrandTheftCode**:
 
