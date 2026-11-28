@@ -1,5 +1,6 @@
 """Registra todas las tablas en la metadata para que Alembic las vea."""
 
+from app.core.programador_tablas import TareaProgramadaTabla
 from app.features.auth.infrastructure.persistence.tablas import UsuarioTabla
 from app.features.conocimiento.infrastructure.persistence.tablas import PaqueteConocimientoTabla
 from app.features.examenes.infrastructure.persistence.tablas import ExamenTabla
@@ -18,6 +19,7 @@ __all__ = [
     "PreguntaTabla",
     "ReporteTabla",
     "RespuestaTabla",
+    "TareaProgramadaTabla",
     "TemaTabla",
     "UsuarioTabla",
 ]

@@ -1,5 +1,14 @@
-# Secretos
+# Secretos y credenciales
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
 
 # Python
 .venv/

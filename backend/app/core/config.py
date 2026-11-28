@@ -16,6 +16,23 @@ class Settings(BaseSettings):
     admin_correo: str | None = None
     admin_contrasena: str | None = None
     examenes_pdf_dir: Path = Path("../data/examenes_pdf")
+    # Programador interno (reemplaza a n8n): scraping periódico y recalibración IRT.
+    programador_activo: bool = True
+    recoleccion_meses: str = "12,1,2,6,7,8"
+    recoleccion_cada_dias: int = 7
+    recoleccion_limite: int = 10
+    recalibracion_cada_dias: int = 1
+    programador_intervalo_segundos: int = 3600
+
+    def meses_de_recoleccion(self) -> frozenset[int]:
+        meses: set[int] = set()
+        for trozo in self.recoleccion_meses.split(","):
+            texto = trozo.strip()
+            if texto.isdigit():
+                numero = int(texto)
+                if 1 <= numero <= 12:
+                    meses.add(numero)
+        return frozenset(meses)
 
 
 # Los valores llegan del entorno; mypy no puede saberlo.

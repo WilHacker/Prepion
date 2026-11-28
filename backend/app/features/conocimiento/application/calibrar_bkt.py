@@ -17,6 +17,54 @@ MINIMO_SECUENCIAS_BKT = 10
 _EPS = 1e-12
 
 
+def _forward_backward(
+    obs: np.ndarray,
+    inicial: np.ndarray,
+    transicion: np.ndarray,
+    emision: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    largo = len(obs)
+    alpha = np.zeros((largo, 2), dtype=float)
+    escala = np.zeros(largo, dtype=float)
+    alpha[0] = inicial * emision[:, obs[0]]
+    escala[0] = max(float(alpha[0].sum()), _EPS)
+    alpha[0] /= escala[0]
+
+    for t in range(1, largo):
+        alpha[t] = (alpha[t - 1] @ transicion) * emision[:, obs[t]]
+        escala[t] = max(float(alpha[t].sum()), _EPS)
+        alpha[t] /= escala[t]
+
+    beta = np.ones((largo, 2), dtype=float)
+    for t in range(largo - 2, -1, -1):
+        beta[t] = transicion @ (emision[:, obs[t + 1]] * beta[t + 1])
+        beta[t] /= max(escala[t + 1], _EPS)
+
+    gamma = alpha * beta
+    gamma /= np.maximum(gamma.sum(axis=1, keepdims=True), _EPS)
+    return alpha, beta, gamma
+
+
+def _acumular_transiciones(
+    obs: np.ndarray,
+    alpha: np.ndarray,
+    beta: np.ndarray,
+    gamma: np.ndarray,
+    transicion: np.ndarray,
+    emision: np.ndarray,
+) -> tuple[float, float]:
+    xi_0_a_1 = 0.0
+    gamma_0 = 0.0
+    for t in range(len(obs) - 1):
+        numerador = (
+            alpha[t, :, None] * transicion * emision[None, :, obs[t + 1]] * beta[t + 1, None, :]
+        )
+        xi = numerador / max(float(numerador.sum()), _EPS)
+        xi_0_a_1 += float(xi[0, 1])
+        gamma_0 += float(gamma[t, 0])
+    return xi_0_a_1, gamma_0
+
+
 def _ajustar_un_tema(
     tema_id: str,
     secuencias: list[np.ndarray],
@@ -24,78 +72,35 @@ def _ajustar_un_tema(
     iteraciones_max: int,
     tolerancia: float,
 ) -> ParametrosBkt:
-    p_l0 = 0.30
-    p_t = 0.12
-    p_g = 0.20
-    p_s = 0.10
+    p_l0, p_t, p_g, p_s = 0.30, 0.12, 0.20, 0.10
 
     for _ in range(iteraciones_max):
         transicion = np.array([[1.0 - p_t, p_t], [0.0, 1.0]], dtype=float)
-        # emision[estado, observacion]: estado 0 = no domina, estado 1 = domina
         emision = np.array([[1.0 - p_g, p_g], [p_s, 1.0 - p_s]], dtype=float)
         inicial = np.array([1.0 - p_l0, p_l0], dtype=float)
 
-        suma_gamma_0_domina = 0.0
-        suma_xi_0_a_1 = 0.0
-        suma_gamma_transicion_0 = 0.0
-        suma_gamma_0_acierto = 0.0
-        suma_gamma_0_total = 0.0
-        suma_gamma_1_fallo = 0.0
-        suma_gamma_1_total = 0.0
-
+        sumas = [0.0] * 7
         for obs in secuencias:
-            largo = len(obs)
-            alpha = np.zeros((largo, 2), dtype=float)
-            escala = np.zeros(largo, dtype=float)
-
-            alpha[0] = inicial * emision[:, obs[0]]
-            escala[0] = max(float(alpha[0].sum()), _EPS)
-            alpha[0] /= escala[0]
-
-            for t in range(1, largo):
-                alpha[t] = (alpha[t - 1] @ transicion) * emision[:, obs[t]]
-                escala[t] = max(float(alpha[t].sum()), _EPS)
-                alpha[t] /= escala[t]
-
-            beta = np.ones((largo, 2), dtype=float)
-            for t in range(largo - 2, -1, -1):
-                beta[t] = transicion @ (emision[:, obs[t + 1]] * beta[t + 1])
-                beta[t] /= max(escala[t + 1], _EPS)
-
-            gamma = alpha * beta
-            gamma_sum = np.maximum(gamma.sum(axis=1, keepdims=True), _EPS)
-            gamma /= gamma_sum
-
-            suma_gamma_0_domina += float(gamma[0, 1])
-
-            for t in range(largo - 1):
-                numerador = (
-                    alpha[t, :, None]
-                    * transicion
-                    * emision[None, :, obs[t + 1]]
-                    * beta[t + 1, None, :]
-                )
-                denom = max(float(numerador.sum()), _EPS)
-                xi = numerador / denom
-                suma_xi_0_a_1 += float(xi[0, 1])
-                suma_gamma_transicion_0 += float(gamma[t, 0])
-
+            alpha, beta, gamma = _forward_backward(obs, inicial, transicion, emision)
+            xi_0_a_1, gamma_trans_0 = _acumular_transiciones(
+                obs, alpha, beta, gamma, transicion, emision
+            )
             aciertos = obs == 1
-            suma_gamma_0_acierto += float(gamma[aciertos, 0].sum())
-            suma_gamma_0_total += float(gamma[:, 0].sum())
-            suma_gamma_1_fallo += float(gamma[~aciertos, 1].sum())
-            suma_gamma_1_total += float(gamma[:, 1].sum())
+            sumas[0] += float(gamma[0, 1])
+            sumas[1] += xi_0_a_1
+            sumas[2] += gamma_trans_0
+            sumas[3] += float(gamma[aciertos, 0].sum())
+            sumas[4] += float(gamma[:, 0].sum())
+            sumas[5] += float(gamma[~aciertos, 1].sum())
+            sumas[6] += float(gamma[:, 1].sum())
 
-        nuevo_l0 = float(np.clip(suma_gamma_0_domina / len(secuencias), 0.05, 0.95))
-        nuevo_t = float(np.clip(suma_xi_0_a_1 / max(suma_gamma_transicion_0, _EPS), 0.01, 0.60))
-        nuevo_g = float(np.clip(suma_gamma_0_acierto / max(suma_gamma_0_total, _EPS), 0.05, 0.35))
-        nuevo_s = float(np.clip(suma_gamma_1_fallo / max(suma_gamma_1_total, _EPS), 0.02, 0.35))
+        nuevo_l0 = float(np.clip(sumas[0] / len(secuencias), 0.05, 0.95))
+        nuevo_t = float(np.clip(sumas[1] / max(sumas[2], _EPS), 0.01, 0.60))
+        nuevo_g = float(np.clip(sumas[3] / max(sumas[4], _EPS), 0.05, 0.35))
+        nuevo_s = float(np.clip(sumas[5] / max(sumas[6], _EPS), 0.02, 0.35))
 
         delta = max(
-            abs(nuevo_l0 - p_l0),
-            abs(nuevo_t - p_t),
-            abs(nuevo_g - p_g),
-            abs(nuevo_s - p_s),
+            abs(nuevo_l0 - p_l0), abs(nuevo_t - p_t), abs(nuevo_g - p_g), abs(nuevo_s - p_s)
         )
         p_l0, p_t, p_g, p_s = nuevo_l0, nuevo_t, nuevo_g, nuevo_s
         if delta < tolerancia:

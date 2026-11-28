@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prepion/features/practica/data/banco_local_service.dart';
 import 'package:prepion/features/reportes/data/reportes_service.dart';
@@ -9,7 +10,7 @@ import 'package:prepion/shared/network/api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const claveVersionBancoLocal = 'version_banco_preguntas';
-const clavePaqueteConocimiento = 'paquete_conocimiento_cache';
+const clavePaqueteConocimiento = 'parametros_conocimiento';
 
 class SincronizacionService {
   SincronizacionService({
@@ -60,8 +61,10 @@ class SincronizacionService {
         await repositorio.marcarFallidos(ids);
         return 0;
       }
-    } catch (_) {
-      // Sin internet o timeout: se registran intentos fallidos silenciosamente
+    } on DioException catch (e) {
+      debugPrint(
+        'Sin red o error HTTP al sincronizar respuestas: ${e.message}',
+      );
       await repositorio.marcarFallidos(ids);
       return 0;
     }
@@ -91,8 +94,8 @@ class SincronizacionService {
         await almacenamiento.setInt(claveVersionBancoLocal, versionServidor);
         return true;
       }
-    } catch (_) {
-      // Silenciar cualquier error de red
+    } on DioException catch (e) {
+      debugPrint('Sin red o error HTTP al verificar banco: ${e.message}');
     }
     return false;
   }
@@ -104,14 +107,18 @@ class SincronizacionService {
         '/paquetes-conocimiento/actual',
       );
       if (respuesta.statusCode == 200 && respuesta.data != null) {
+        final datos = respuesta.data!;
+        final cuerpo = datos['contenido'] is Map<String, dynamic>
+            ? datos['contenido']
+            : datos;
         await almacenamiento.setString(
           clavePaqueteConocimiento,
-          jsonEncode(respuesta.data!),
+          jsonEncode(cuerpo),
         );
         return true;
       }
-    } catch (_) {
-      // Silenciar errores de conectividad
+    } on DioException catch (e) {
+      debugPrint('Sin red o error HTTP al bajar conocimiento: ${e.message}');
     }
     return false;
   }

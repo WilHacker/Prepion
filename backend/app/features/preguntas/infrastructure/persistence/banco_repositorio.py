@@ -53,127 +53,145 @@ class BancoRepositorioSql:
         self._sesion.commit()
 
     def _persistir_tablas_relacionales(self, contenido: dict[str, Any]) -> None:
-        examenes = contenido.get("examenes")
-        if isinstance(examenes, list):
-            for e in examenes:
-                if not isinstance(e, dict):
-                    continue
-                e_id = _a_uuid(e.get("id") or uuid.uuid4())
-                archivo = str(e.get("archivo") or f"examen_{e_id}.pdf")
-                existente_ex = self._sesion.get(ExamenTabla, e_id)
-                if not existente_ex:
-                    existente_ex = self._sesion.exec(
-                        select(ExamenTabla).where(ExamenTabla.archivo == archivo)
-                    ).first()
-                if existente_ex:
-                    existente_ex.archivo = archivo
-                    existente_ex.gestion = str(e.get("gestion") or existente_ex.gestion)
-                    existente_ex.tipo = str(e.get("tipo") or existente_ex.tipo)
-                    existente_ex.url = str(e.get("url") or existente_ex.url or "")
-                    self._sesion.add(existente_ex)
-                else:
-                    self._sesion.add(
-                        ExamenTabla(
-                            id=e_id,
-                            archivo=archivo,
-                            gestion=str(e.get("gestion") or ""),
-                            tipo=str(e.get("tipo") or ""),
-                            url=str(e.get("url") or ""),
-                        )
-                    )
+        self._persistir_examenes(contenido.get("examenes"))
+        self._persistir_temas(contenido.get("temas"))
+        self._persistir_preguntas(contenido.get("preguntas"))
+
+    def _persistir_examenes(self, examenes: Any) -> None:
+        if not isinstance(examenes, list):
+            return
+        for fila in examenes:
+            if isinstance(fila, dict):
+                self._upsert_examen(fila)
+        self._sesion.flush()
+
+    def _upsert_examen(self, datos: dict[str, Any]) -> None:
+        e_id = _a_uuid(datos.get("id") or uuid.uuid4())
+        archivo = str(datos.get("archivo") or f"examen_{e_id}.pdf")
+        existente = (
+            self._sesion.get(ExamenTabla, e_id)
+            or self._sesion.exec(select(ExamenTabla).where(ExamenTabla.archivo == archivo)).first()
+        )
+        if existente:
+            existente.archivo = archivo
+            existente.gestion = str(datos.get("gestion") or existente.gestion)
+            existente.tipo = str(datos.get("tipo") or existente.tipo)
+            existente.url = str(datos.get("url") or existente.url or "")
+            self._sesion.add(existente)
+            return
+        self._sesion.add(
+            ExamenTabla(
+                id=e_id,
+                archivo=archivo,
+                gestion=str(datos.get("gestion") or ""),
+                tipo=str(datos.get("tipo") or ""),
+                url=str(datos.get("url") or ""),
+            )
+        )
+
+    def _persistir_temas(self, temas: Any) -> None:
+        if not isinstance(temas, list):
+            return
+        for fila in temas:
+            if isinstance(fila, dict):
+                self._upsert_tema(fila)
+        self._sesion.flush()
+
+    def _upsert_tema(self, datos: dict[str, Any]) -> None:
+        t_id = _a_uuid(datos.get("id") or uuid.uuid4())
+        materia = str(datos.get("materia") or "")
+        nombre = str(datos.get("nombre") or "")
+        existente = self._sesion.get(TemaTabla, t_id)
+        if not existente and materia and nombre:
+            existente = self._sesion.exec(
+                select(TemaTabla).where(TemaTabla.materia == materia, TemaTabla.nombre == nombre)
+            ).first()
+        if existente:
+            existente.materia = materia or existente.materia
+            existente.nombre = nombre or existente.nombre
+            self._sesion.add(existente)
+            return
+        self._sesion.add(TemaTabla(id=t_id, materia=materia, nombre=nombre))
+
+    def _persistir_preguntas(self, preguntas: Any) -> None:
+        if not isinstance(preguntas, list):
+            return
+        default_examen_id = uuid.uuid5(uuid.NAMESPACE_DNS, "default_examen")
+        for idx, fila in enumerate(preguntas):
+            if isinstance(fila, dict):
+                self._upsert_pregunta(fila, idx, default_examen_id)
+        self._sesion.flush()
+
+    def _asegurar_referencias_pregunta(self, ex_id: uuid.UUID, tm_id: uuid.UUID | None) -> None:
+        if not self._sesion.get(ExamenTabla, ex_id):
+            self._sesion.add(
+                ExamenTabla(
+                    id=ex_id,
+                    archivo=f"examen_{ex_id}.pdf",
+                    gestion="2-2026",
+                    tipo="1op",
+                    url="",
+                )
+            )
+            self._sesion.flush()
+        if tm_id and not self._sesion.get(TemaTabla, tm_id):
+            self._sesion.add(TemaTabla(id=tm_id, materia="General", nombre="General"))
             self._sesion.flush()
 
-        temas = contenido.get("temas")
-        if isinstance(temas, list):
-            for t in temas:
-                if not isinstance(t, dict):
-                    continue
-                t_id = _a_uuid(t.get("id") or uuid.uuid4())
-                materia = str(t.get("materia") or "")
-                nombre = str(t.get("nombre") or "")
-                existente_tm = self._sesion.get(TemaTabla, t_id)
-                if not existente_tm and materia and nombre:
-                    existente_tm = self._sesion.exec(
-                        select(TemaTabla).where(
-                            TemaTabla.materia == materia, TemaTabla.nombre == nombre
-                        )
-                    ).first()
-                if existente_tm:
-                    existente_tm.materia = materia or existente_tm.materia
-                    existente_tm.nombre = nombre or existente_tm.nombre
-                    self._sesion.add(existente_tm)
-                else:
-                    self._sesion.add(TemaTabla(id=t_id, materia=materia, nombre=nombre))
-            self._sesion.flush()
+    def _upsert_pregunta(
+        self, datos: dict[str, Any], idx: int, default_examen_id: uuid.UUID
+    ) -> None:
+        p_id = _a_uuid(datos.get("id") or uuid.uuid4())
+        ex_id = _a_uuid(datos["examenId"]) if datos.get("examenId") else default_examen_id
+        tm_id = _a_uuid(datos["temaId"]) if datos.get("temaId") else None
+        self._asegurar_referencias_pregunta(ex_id, tm_id)
 
-        preguntas = contenido.get("preguntas")
-        if isinstance(preguntas, list):
-            default_examen_id = uuid.uuid5(uuid.NAMESPACE_DNS, "default_examen")
-            for idx, p in enumerate(preguntas):
-                if not isinstance(p, dict):
-                    continue
-                p_id = _a_uuid(p.get("id") or uuid.uuid4())
-                ex_id = _a_uuid(p["examenId"]) if p.get("examenId") else default_examen_id
-                if not self._sesion.get(ExamenTabla, ex_id):
-                    self._sesion.add(
-                        ExamenTabla(
-                            id=ex_id,
-                            archivo=f"examen_{ex_id}.pdf",
-                            gestion="2-2026",
-                            tipo="1op",
-                            url="",
-                        )
-                    )
-                    self._sesion.flush()
+        codigo = str(datos.get("codigo") or f"P{idx + 1}")
+        existente = (
+            self._sesion.get(PreguntaTabla, p_id)
+            or self._sesion.exec(
+                select(PreguntaTabla).where(
+                    PreguntaTabla.examen_id == ex_id, PreguntaTabla.codigo == codigo
+                )
+            ).first()
+        )
+        enunciado = str(datos.get("enunciado") or "")
+        opciones = [str(o) for o in (datos.get("opciones") or [])]
+        imagen_cruda = datos.get("rutaImagen") or datos.get("imagen")
+        imagen = str(imagen_cruda) if imagen_cruda is not None else None
+        respuesta_cruda = datos.get("respuesta")
+        respuesta = str(respuesta_cruda) if respuesta_cruda is not None else None
+        explicacion_cruda = datos.get("explicacion")
+        explicacion = str(explicacion_cruda) if explicacion_cruda is not None else None
+        fuente_cruda = datos.get("fuente")
+        fuente = str(fuente_cruda) if fuente_cruda is not None else None
+        estado = str(datos.get("estado") or "publicada")
 
-                tm_id = _a_uuid(p["temaId"]) if p.get("temaId") else None
-                if tm_id and not self._sesion.get(TemaTabla, tm_id):
-                    self._sesion.add(TemaTabla(id=tm_id, materia="General", nombre="General"))
-                    self._sesion.flush()
-
-                codigo = str(p.get("codigo") or f"P{idx + 1}")
-                existente_pr = self._sesion.get(PreguntaTabla, p_id)
-                if not existente_pr:
-                    existente_pr = self._sesion.exec(
-                        select(PreguntaTabla).where(
-                            PreguntaTabla.examen_id == ex_id, PreguntaTabla.codigo == codigo
-                        )
-                    ).first()
-
-                enunciado = str(p.get("enunciado") or "")
-                opciones = list(p.get("opciones") or [])
-                imagen = p.get("rutaImagen") or p.get("imagen")
-                respuesta = p.get("respuesta")
-                explicacion = p.get("explicacion")
-                fuente = p.get("fuente")
-                estado = str(p.get("estado") or "publicada")
-
-                if existente_pr:
-                    existente_pr.examen_id = ex_id
-                    existente_pr.codigo = codigo
-                    existente_pr.tema_id = tm_id
-                    existente_pr.enunciado = enunciado or existente_pr.enunciado
-                    existente_pr.opciones = opciones if opciones else existente_pr.opciones
-                    existente_pr.imagen = imagen or existente_pr.imagen
-                    existente_pr.respuesta = respuesta or existente_pr.respuesta
-                    existente_pr.explicacion = explicacion or existente_pr.explicacion
-                    existente_pr.fuente = fuente or existente_pr.fuente
-                    existente_pr.estado = estado
-                    self._sesion.add(existente_pr)
-                else:
-                    self._sesion.add(
-                        PreguntaTabla(
-                            id=p_id,
-                            examen_id=ex_id,
-                            codigo=codigo,
-                            tema_id=tm_id,
-                            enunciado=enunciado,
-                            opciones=opciones,
-                            imagen=imagen,
-                            respuesta=respuesta,
-                            explicacion=explicacion,
-                            fuente=fuente,
-                            estado=estado,
-                        )
-                    )
-            self._sesion.flush()
+        if existente:
+            existente.examen_id = ex_id
+            existente.codigo = codigo
+            existente.tema_id = tm_id
+            existente.enunciado = enunciado or existente.enunciado
+            existente.opciones = opciones or existente.opciones
+            existente.imagen = imagen or existente.imagen
+            existente.respuesta = respuesta or existente.respuesta
+            existente.explicacion = explicacion or existente.explicacion
+            existente.fuente = fuente or existente.fuente
+            existente.estado = estado
+            self._sesion.add(existente)
+            return
+        self._sesion.add(
+            PreguntaTabla(
+                id=p_id,
+                examen_id=ex_id,
+                codigo=codigo,
+                tema_id=tm_id,
+                enunciado=enunciado,
+                opciones=opciones,
+                imagen=imagen,
+                respuesta=respuesta,
+                explicacion=explicacion,
+                fuente=fuente,
+                estado=estado,
+            )
+        )

@@ -96,6 +96,78 @@ def _fuente_legible(gestion: str, tipo: str, codigo: str) -> str:
     return f"Examen de ingreso FCyT · {etiqueta} · {gestion} · pregunta {codigo}"
 
 
+def _cargar_base_banco(repo: BancoRepositorioSql) -> tuple[dict[str, Any], int]:
+    actual = repo.obtener_actual()
+    if actual is None:
+        return {}, 1
+    base_cruda = repo.obtener_contenido(actual.version)
+    return (copy.deepcopy(base_cruda) if base_cruda else {}), actual.version + 1
+
+
+def _asegurar_examen_en_banco(
+    examenes: list[dict[str, Any]], archivo: str, gestion: str, tipo: str
+) -> str:
+    existente = next((e for e in examenes if e.get("archivo") == archivo), None)
+    if existente is not None:
+        return str(existente["id"])
+    examen_id = _id_estable("examen", archivo)
+    examenes.append({"id": examen_id, "gestion": gestion, "tipo": tipo, "archivo": archivo})
+    return examen_id
+
+
+def _asegurar_tema_en_banco(
+    temas: list[dict[str, Any]],
+    tema_por_clave: dict[tuple[str, str], str],
+    materia: str,
+    nombre_tema: str,
+) -> str:
+    clave = (materia, nombre_tema)
+    tema_id = tema_por_clave.get(clave)
+    if tema_id is not None:
+        return tema_id
+    tema_id = _id_estable("tema", materia, nombre_tema)
+    tema_por_clave[clave] = tema_id
+    temas.append({"id": tema_id, "materia": materia, "nombre": nombre_tema})
+    return tema_id
+
+
+def _validar_y_construir_fila(
+    entrada: PreguntaCuradaEntradaDto,
+    por_codigo: dict[str, PreguntaExtraida],
+    *,
+    archivo: str,
+    examen_id: str,
+    gestion: str,
+    tipo: str,
+    temas: list[dict[str, Any]],
+    tema_por_clave: dict[tuple[str, str], str],
+) -> dict[str, Any]:
+    pregunta = por_codigo.get(entrada.codigo)
+    if pregunta is None:
+        raise ReglaDeNegocioError(f"La pregunta {entrada.codigo} no existe en {archivo}.")
+    respuesta = entrada.respuesta.strip().upper()
+    if respuesta not in _RESPUESTAS_VALIDAS:
+        raise ReglaDeNegocioError(f"Respuesta inválida '{entrada.respuesta}' en {entrada.codigo}.")
+    opciones = [o.strip() for o in pregunta.opciones if o.strip()]
+    if len(opciones) < 2:
+        raise ReglaDeNegocioError(
+            f"La pregunta {entrada.codigo} no tiene al menos 2 opciones de texto."
+        )
+    tema_id = _asegurar_tema_en_banco(temas, tema_por_clave, pregunta.materia, entrada.tema.strip())
+    return {
+        "id": _id_estable("pregunta", archivo, pregunta.codigo),
+        "examenId": examen_id,
+        "codigo": pregunta.codigo,
+        "temaId": tema_id,
+        "enunciado": pregunta.enunciado.strip() or f"Pregunta {pregunta.codigo}",
+        "opciones": opciones,
+        "respuesta": respuesta,
+        "explicacion": entrada.explicacion.strip(),
+        "rutaImagen": None,
+        "fuente": _fuente_legible(gestion, tipo, pregunta.codigo),
+    }
+
+
 def publicar_preguntas_al_banco(
     sesion: Session,
     carpeta: Path,
@@ -108,26 +180,12 @@ def publicar_preguntas_al_banco(
     gestion, tipo = inferir_gestion_y_tipo(archivo, "")
 
     repo = BancoRepositorioSql(sesion)
-    actual = repo.obtener_actual()
-    if actual is not None:
-        base_cruda = repo.obtener_contenido(actual.version)
-        contenido: dict[str, Any] = copy.deepcopy(base_cruda) if base_cruda else {}
-        version_nueva = actual.version + 1
-    else:
-        contenido = {}
-        version_nueva = 1
-
+    contenido, version_nueva = _cargar_base_banco(repo)
     examenes: list[dict[str, Any]] = list(contenido.get("examenes", []))
     temas: list[dict[str, Any]] = list(contenido.get("temas", []))
     preguntas: list[dict[str, Any]] = list(contenido.get("preguntas", []))
 
-    examen_id = _id_estable("examen", archivo)
-    if not any(e.get("archivo") == archivo for e in examenes):
-        examenes.append({"id": examen_id, "gestion": gestion, "tipo": tipo, "archivo": archivo})
-    else:
-        existente_ex = next(e for e in examenes if e.get("archivo") == archivo)
-        examen_id = str(existente_ex["id"])
-
+    examen_id = _asegurar_examen_en_banco(examenes, archivo, gestion, tipo)
     tema_por_clave = {
         (str(t.get("materia", "")), str(t.get("nombre", ""))): str(t["id"]) for t in temas
     }
@@ -137,41 +195,17 @@ def publicar_preguntas_al_banco(
 
     agregadas = 0
     for entrada in entradas:
-        pregunta = por_codigo.get(entrada.codigo)
-        if pregunta is None:
-            raise ReglaDeNegocioError(f"La pregunta {entrada.codigo} no existe en {archivo}.")
-        respuesta = entrada.respuesta.strip().upper()
-        if respuesta not in _RESPUESTAS_VALIDAS:
-            raise ReglaDeNegocioError(
-                f"Respuesta inválida '{entrada.respuesta}' en {entrada.codigo}."
-            )
-        opciones = [o.strip() for o in pregunta.opciones if o.strip()]
-        if len(opciones) < 2:
-            raise ReglaDeNegocioError(
-                f"La pregunta {entrada.codigo} no tiene al menos 2 opciones de texto."
-            )
-
-        nombre_tema = entrada.tema.strip()
-        clave_tema = (pregunta.materia, nombre_tema)
-        tema_id = tema_por_clave.get(clave_tema)
-        if tema_id is None:
-            tema_id = _id_estable("tema", pregunta.materia, nombre_tema)
-            tema_por_clave[clave_tema] = tema_id
-            temas.append({"id": tema_id, "materia": pregunta.materia, "nombre": nombre_tema})
-
-        nueva_fila: dict[str, Any] = {
-            "id": _id_estable("pregunta", archivo, pregunta.codigo),
-            "examenId": examen_id,
-            "codigo": pregunta.codigo,
-            "temaId": tema_id,
-            "enunciado": pregunta.enunciado.strip() or f"Pregunta {pregunta.codigo}",
-            "opciones": opciones,
-            "respuesta": respuesta,
-            "explicacion": entrada.explicacion.strip(),
-            "rutaImagen": None,
-            "fuente": _fuente_legible(gestion, tipo, pregunta.codigo),
-        }
-        clave_preg = (examen_id, pregunta.codigo)
+        nueva_fila = _validar_y_construir_fila(
+            entrada,
+            por_codigo,
+            archivo=archivo,
+            examen_id=examen_id,
+            gestion=gestion,
+            tipo=tipo,
+            temas=temas,
+            tema_por_clave=tema_por_clave,
+        )
+        clave_preg = (examen_id, str(nueva_fila["codigo"]))
         if clave_preg in indice_pregunta:
             preguntas[indice_pregunta[clave_preg]] = nueva_fila
         else:

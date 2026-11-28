@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prepion/features/reportes/data/reportes_repositorio.dart';
 import 'package:prepion/shared/network/api_client.dart';
@@ -45,8 +46,10 @@ class ReportesService {
         creadoEn: fecha,
       );
       return true;
-    } catch (_) {
-      // Sin internet o error de red: se guarda silenciosamente en la cola local
+    } on DioException catch (e) {
+      debugPrint(
+        'Sin red al enviar reporte; se encola localmente: ${e.message}',
+      );
       await repositorio.guardarReporte(
         id: id,
         preguntaId: preguntaId,
@@ -81,7 +84,10 @@ class ReportesService {
         } else {
           await repositorio.marcarFallidos([reporte.id]);
         }
-      } catch (_) {
+      } on DioException catch (e) {
+        debugPrint(
+          'Error HTTP al sincronizar reporte ${reporte.id}: ${e.message}',
+        );
         await repositorio.marcarFallidos([reporte.id]);
       }
     }

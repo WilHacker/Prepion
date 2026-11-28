@@ -49,53 +49,34 @@ class AppDatabase extends _$AppDatabase {
         await migrador.createTable(colaSincronizacion);
       }
       // La cola de reportes de preguntas llega en la 5 (HU-09).
+      // Asegura también cola_sincronizacion para bases v4 previas a HU-08.
       if (desde < 5) {
+        await _crearTablaSiFalta(
+          migrador,
+          'cola_sincronizacion',
+          colaSincronizacion,
+        );
         await migrador.createTable(colaReportes);
       }
     },
     beforeOpen: (detalles) async {
       await customStatement('PRAGMA foreign_keys = ON');
-      // Asegura que 'modo' exista si la base quedó en v4 antes de la migración.
-      try {
-        await customStatement(
-          "ALTER TABLE respuestas_locales ADD COLUMN modo TEXT NOT NULL DEFAULT 'diaria'",
-        );
-      } catch (_) {}
-      try {
-        await customStatement(
-          "UPDATE respuestas_locales SET modo = 'diaria' WHERE modo IS NULL",
-        );
-      } catch (_) {}
-      // Asegura que 'cola_sincronizacion' exista si la base quedó en v4 sin HU-08.
-      try {
-        await customStatement(
-          'CREATE TABLE IF NOT EXISTS cola_sincronizacion ('
-          'id_evento TEXT NOT NULL PRIMARY KEY, '
-          'pregunta_id TEXT NOT NULL REFERENCES preguntas (id), '
-          'opcion_elegida TEXT, '
-          'es_correcta INTEGER NOT NULL CHECK (es_correcta IN (0, 1)), '
-          'tiempo_ms INTEGER NOT NULL, '
-          'respondida_en INTEGER NOT NULL, '
-          "estado TEXT NOT NULL DEFAULT 'pendiente', "
-          'intentos INTEGER NOT NULL DEFAULT 0, '
-          'creado_en INTEGER NOT NULL, '
-          'actualizado_en INTEGER NOT NULL)',
-        );
-      } catch (_) {}
-      // Asegura que 'cola_reportes' exista (HU-09).
-      try {
-        await customStatement(
-          'CREATE TABLE IF NOT EXISTS cola_reportes ('
-          'id TEXT NOT NULL PRIMARY KEY, '
-          'pregunta_id TEXT NOT NULL, '
-          'motivo TEXT NOT NULL, '
-          'comentario TEXT, '
-          "estado TEXT NOT NULL DEFAULT 'pendiente', "
-          'creado_en INTEGER NOT NULL)',
-        );
-      } catch (_) {}
     },
   );
+
+  Future<void> _crearTablaSiFalta(
+    Migrator migrador,
+    String nombreTabla,
+    TableInfo<Table, Object?> tabla,
+  ) async {
+    final existente = await customSelect(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+      variables: [Variable.withString(nombreTabla)],
+    ).getSingleOrNull();
+    if (existente == null) {
+      await migrador.createTable(tabla);
+    }
+  }
 }
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {

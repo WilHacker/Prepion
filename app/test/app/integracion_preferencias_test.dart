@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prepion/app/integracion_preferencias.dart';
@@ -5,6 +6,7 @@ import 'package:prepion/features/configuracion/domain/preferencias_estudio.dart'
 import 'package:prepion/features/configuracion/presentation/providers/preferencias_provider.dart';
 import 'package:prepion/features/practica/presentation/providers/sesion_practica.dart';
 import 'package:prepion/features/progreso/presentation/providers/progreso_provider.dart';
+import 'package:prepion/shared/network/api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -77,6 +79,29 @@ void main() {
       // Verificar
       expect(contenedor.read(metaDiariaProvider), 5);
       expect(contenedor.read(fechaExamenProvider), DateTime(2027, 2, 10));
+    },
+  );
+
+  test(
+    'el cliente de sincronización envía X-Usuario-Id tras completar onboarding',
+    () async {
+      await completarOnboarding();
+      final prefs = await contenedor.read(preferenciasEstudioProvider.future);
+      final cliente = contenedor.read(clienteSincronizacionProvider);
+
+      String? cabeceraCapturada;
+      cliente.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            cabeceraCapturada = options.headers[cabeceraUsuarioId] as String?;
+            handler.resolve(Response(requestOptions: options, statusCode: 200));
+          },
+        ),
+      );
+
+      await cliente.get<Object?>('/health');
+      expect(cabeceraCapturada, prefs?.idUsuarioLocal);
+      expect(cabeceraCapturada, isNotNull);
     },
   );
 }

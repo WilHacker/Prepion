@@ -9,6 +9,7 @@ TABLAS_ESPERADAS = {
     "preguntas",
     "reportes",
     "respuestas",
+    "tareas_programadas",
     "temas",
     "usuarios",
 }

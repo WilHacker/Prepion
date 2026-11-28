@@ -1,6 +1,10 @@
+import os
+
 from fastapi import FastAPI
 
+from app.core.config import settings
 from app.core.errors import registrar_manejadores_de_errores
+from app.core.programador import crear_lifespan
 from app.features.administracion.infrastructure.http.router import router as administracion_router
 from app.features.configuracion.infrastructure.http.router import (
     router as configuracion_router,
@@ -17,8 +21,18 @@ from app.features.sincronizacion.infrastructure.http.router import (
 )
 
 
-def create_app() -> FastAPI:
-    app = FastAPI(title="Prepion API", version="0.1.0")
+def create_app(*, programador_activo: bool | None = None) -> FastAPI:
+    en_pruebas = "PYTEST_CURRENT_TEST" in os.environ
+    usar_programador = (
+        settings.programador_activo and not en_pruebas
+        if programador_activo is None
+        else programador_activo
+    )
+    app = FastAPI(
+        title="Prepion API",
+        version="0.1.0",
+        lifespan=crear_lifespan(activo=usar_programador),
+    )
     registrar_manejadores_de_errores(app)
     app.include_router(health_router, prefix="/api")
     app.include_router(configuracion_router, prefix="/api")

@@ -25,9 +25,13 @@ services:
       - uv run --no-sync alembic upgrade head && exec uv run --no-sync uvicorn app.main:app --host 0.0.0.0 --port 8000
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
-      # La recolección de exámenes (n8n la llama a diario) exige este token y escribe en ./data.
+      # Token opcional para disparar recolección/recalibración por HTTP; la API también tiene programador interno.
       RECOLECCION_TOKEN: ${RECOLECCION_TOKEN}
       EXAMENES_PDF_DIR: /srv/data/examenes_pdf
+      PROGRAMADOR_ACTIVO: ${PROGRAMADOR_ACTIVO:-true}
+      RECOLECCION_MESES: ${RECOLECCION_MESES:-12,1,2,6,7,8}
+      RECOLECCION_CADA_DIAS: ${RECOLECCION_CADA_DIAS:-7}
+      RECALIBRACION_CADA_DIAS: ${RECALIBRACION_CADA_DIAS:-1}
       # Login: firma de sesiones y cuenta de administrador.
       JWT_SECRETO: ${JWT_SECRETO}
       ADMIN_CORREO: ${ADMIN_CORREO}
@@ -53,23 +57,5 @@ services:
       postgres:
         condition: service_healthy
 
-  # Opcional (perfil "automatizacion"): docker compose --profile automatizacion up -d n8n
-  n8n:
-    profiles: ["automatizacion"]
-    image: n8nio/n8n:2.48.7 # versión fija: los comandos de importación cambian entre versiones
-    ports:
-      - "5678:5678"
-    environment:
-      N8N_DIAGNOSTICS_ENABLED: "false"
-      GENERIC_TIMEZONE: America/La_Paz
-      TZ: America/La_Paz
-      # El flujo lee el token con {{ $env.RECOLECCION_TOKEN }}; n8n 2.x bloquea $env por defecto.
-      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
-      RECOLECCION_TOKEN: ${RECOLECCION_TOKEN}
-    volumes:
-      - n8n_data:/home/node/.n8n
-      - ./n8n/flujos:/flujos:ro # flujos versionados en Git; se cargan con pnpm run n8n:importar
-
 volumes:
   postgres_data:
-  n8n_data:

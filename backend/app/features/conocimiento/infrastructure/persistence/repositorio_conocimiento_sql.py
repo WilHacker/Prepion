@@ -1,4 +1,4 @@
-from sqlmodel import Session, select
+from sqlmodel import Session, col, select
 
 from app.features.conocimiento.domain.paquete import PaqueteConocimiento
 from app.features.conocimiento.domain.puertos import RepositorioConocimiento
@@ -12,7 +12,7 @@ class RepositorioConocimientoSql(RepositorioConocimiento):
     def obtener_paquete_actual(self) -> PaqueteConocimiento | None:
         query = (
             select(PaqueteConocimientoTabla)
-            .order_by(PaqueteConocimientoTabla.version.desc())  # type: ignore[attr-defined]
+            .order_by(col(PaqueteConocimientoTabla.version).desc())
             .limit(1)
         )
         registro = self._sesion.exec(query).first()

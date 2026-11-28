@@ -1,4 +1,4 @@
-"""Seguridad compartida: token de las tareas programadas (n8n)."""
+"""Seguridad compartida: token para disparar tareas programadas por HTTP."""
 
 import secrets
 from typing import Annotated

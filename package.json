@@ -4,6 +4,7 @@
   "description": "Herramientas de calidad del monorepo Prepion: hooks de Git, formato y commits convencionales",
   "scripts": {
     "prepare": "husky",
+    "setup": "node scripts/dev.mjs setup",
     "commit": "cz",
     "format": "pnpm run format:backend && pnpm run format:app",
     "format:backend": "cd backend && uv run ruff format .",
@@ -16,7 +17,20 @@
     "test:app": "cd app && flutter test --coverage && node ../scripts/verificar-cobertura.mjs coverage/lcov.info 80",
     "check": "pnpm run lint && pnpm run test",
     "admin:crear": "docker compose run --rm api uv run --no-sync python -m app.features.cuentas.infrastructure.cli crear-admin",
-    "n8n:importar": "docker compose exec -T n8n n8n import:workflow --separate --input=/flujos && docker compose exec -T n8n n8n publish:workflow --id=recoleccion-examenes && docker compose exec -T n8n n8n publish:workflow --id=recalibrar-conocimiento && docker compose restart n8n"
+    "infra:prender": "node scripts/dev.mjs infra up",
+    "infra:apagar": "node scripts/dev.mjs infra down",
+    "backend:prender": "node scripts/dev.mjs backend up",
+    "backend:dev": "node scripts/dev.mjs backend up --fg",
+    "backend:apagar": "node scripts/dev.mjs backend down",
+    "backend:estado": "node scripts/dev.mjs backend status",
+    "todo:prender": "node scripts/dev.mjs all up",
+    "todo:apagar": "node scripts/dev.mjs all down",
+    "app:dispositivos": "cd app && flutter devices",
+    "app:emulador": "cd app && flutter run",
+    "app:celular": "node scripts/dev.mjs flutter phone",
+    "app:apk": "cd app && flutter build apk --release --split-per-abi",
+    "app:apk:debug": "cd app && flutter build apk --debug",
+    "app:gen": "cd app && dart run build_runner build --delete-conflicting-outputs"
   },
   "config": {
     "commitizen": {
