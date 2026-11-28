@@ -467,9 +467,6 @@ flowchart LR
 
 ```text
 Prepion/
-├── .agents/                     Skills y agentes IA compartidos por el equipo (Antigravity / Codex)
-│   ├── skills/                  ub-mode, flutter-*, python-review, fastapi-review, security-scan, tdd-workflow...
-│   └── agents/                  flutter-reviewer, python-reviewer, fastapi-reviewer, security-reviewer...
 ├── app/                         App móvil en Flutter (ver app/README.md)
 │   ├── lib/
 │   │   ├── main.dart            Arranque: ProviderScope + sobrescrituras + notificaciones
@@ -538,19 +535,12 @@ Alcances permitidos: `app`, `backend`, `ml`, `docker`, `ci`, `docs`, `deps`.
 
 ---
 
-## 🤖 11. Agentes y skills de IA incluidos
+## 🤖 11. Agentes y skills de IA recomendados
 
-El repositorio incluye las reglas, skills y agentes configurados para trabajar en Prepion sin que el equipo tenga que instalarlos manualmente. Cualquier herramienta compatible con `AGENTS.md` y `.agents/` (como Antigravity o Codex) los descubre automáticamente al clonar el proyecto:
+El repositorio no versiona carpetas de agentes ni skills locales; toda la configuración, reglas obligatorias e instrucciones de instalación para el equipo viven en [`AGENTS.md`](AGENTS.md):
 
 - **Reglas obligatorias:** [`AGENTS.md`](AGENTS.md) (sin `git commit`/`git push` automáticos, costo cero, desarrollo local, `pnpm run check` obligatorio y secretos solo en `.env`).
-- **Skills en [`.agents/skills/`](.agents/skills/):**
-  - `ub-mode`: principios de código limpio (Robert C. Martin) para refactors y cambios seguros.
-  - `flutter-review`, `flutter-test`, `flutter-build`: revisión, TDD y resolución de builds en `app/`.
-  - `python-review`, `fastapi-review`: revisión de código Python/FastAPI en `backend/`.
-  - `security-scan`: auditoría de secretos y seguridad (usa `npx ecc-agentshield scan --path .`).
-  - `tdd-workflow`, `code-review`, `verification-loop`: flujo TDD, revisión de cambios y verificación previa a entrega.
-- **Agentes en [`.agents/agents/`](.agents/agents/):**
-  - `flutter-reviewer`, `dart-build-resolver`, `python-reviewer`, `fastapi-reviewer`, `database-reviewer`, `security-reviewer`, `code-reviewer`, `tdd-guide`, `design-system-evaluator`.
+- **Instalación y uso:** consulta la sección *Skills y agentes recomendados para el equipo* en [`AGENTS.md`](AGENTS.md) (`ub-mode`, `AgentShield` vía `npx ecc-agentshield scan --path .`, y skills/agentes de Flutter, FastAPI, PostgreSQL, TDD y seguridad).
 
 > Ningún agente ni skill externo es requisito para compilar, probar o ejecutar Prepion; todo el proyecto funciona de forma independiente con `pnpm run setup` y `pnpm run check`.
 
