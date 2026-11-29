@@ -20,6 +20,8 @@ from sqlmodel import Session, select
 from app.core.config import settings
 from app.core.database import engine
 from app.core.programador_tablas import TareaProgramadaTabla
+from app.features.administracion.application.catalogo_portal import registrar_recoleccion
+from app.features.administracion.infrastructure.analizador_pdf import analizar_pdf
 from app.features.conocimiento.application.recalibrar_conocimiento import recalibrar_conocimiento
 from app.features.conocimiento.domain.errores import SinBancoPublicadoError
 from app.features.conocimiento.infrastructure.persistence.adaptadores_sql import (
@@ -202,6 +204,7 @@ def _correr_recoleccion(
         return f"omitido: {motivo}"
     try:
         res = recolectar_examenes(crear_portal(), carpeta, limite)
+        registrar_recoleccion(sesion, carpeta, analizar_pdf, res)
         resumen = (
             f"encontrados={res.encontrados}, nuevos={len(res.nuevos)}, "
             f"descargados={len(res.descargados)}, errores={len(res.errores)}"

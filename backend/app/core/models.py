@@ -3,7 +3,10 @@
 from app.core.programador_tablas import TareaProgramadaTabla
 from app.features.auth.infrastructure.persistence.tablas import UsuarioTabla
 from app.features.conocimiento.infrastructure.persistence.tablas import PaqueteConocimientoTabla
-from app.features.examenes.infrastructure.persistence.tablas import ExamenTabla
+from app.features.examenes.infrastructure.persistence.tablas import (
+    ExamenPortalTabla,
+    ExamenTabla,
+)
 from app.features.preguntas.infrastructure.persistence.tablas import (
     BancoVersionTabla,
     PreguntaTabla,
@@ -14,6 +17,7 @@ from app.features.sincronizacion.infrastructure.persistence.tablas import Respue
 
 __all__ = [
     "BancoVersionTabla",
+    "ExamenPortalTabla",
     "ExamenTabla",
     "PaqueteConocimientoTabla",
     "PreguntaTabla",

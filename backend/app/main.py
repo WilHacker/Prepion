@@ -1,6 +1,7 @@
 import os
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.core.errors import registrar_manejadores_de_errores
@@ -15,6 +16,7 @@ from app.features.examenes.infrastructure.http.router import router as examenes_
 from app.features.health.infrastructure.http.router import router as health_router
 from app.features.preguntas.infrastructure.http.router import router as preguntas_router
 from app.features.preguntas.infrastructure.http.temas_router import router as temas_router
+from app.features.publico.infrastructure.http.router import router as publico_router
 from app.features.reportes.infrastructure.http.router import router as reportes_router
 from app.features.sincronizacion.infrastructure.http.router import (
     router as sincronizacion_router,
@@ -34,7 +36,15 @@ def create_app(*, programador_activo: bool | None = None) -> FastAPI:
         lifespan=crear_lifespan(activo=usar_programador),
     )
     registrar_manejadores_de_errores(app)
+    # Sin cookies: la sesión viaja en la cabecera Authorization.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.origenes_cors(),
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
     app.include_router(health_router, prefix="/api")
+    app.include_router(publico_router, prefix="/api")
     app.include_router(configuracion_router, prefix="/api")
     app.include_router(temas_router, prefix="/api")
     app.include_router(preguntas_router, prefix="/api")

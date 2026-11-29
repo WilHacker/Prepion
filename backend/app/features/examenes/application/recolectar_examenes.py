@@ -27,6 +27,7 @@ class ResultadoRecoleccion:
     nuevos: list[str] = field(default_factory=list)
     descargados: list[str] = field(default_factory=list)
     errores: list[dict[str, str]] = field(default_factory=list)
+    catalogo: list[ExamenPublicado] = field(default_factory=list)
 
     @property
     def pendientes(self) -> int:
@@ -60,7 +61,7 @@ class ResultadoRecoleccionDto(BaseModel):
         )
 
 
-def _guardar(destino: Path, contenido: bytes) -> None:
+def guardar_pdf(destino: Path, contenido: bytes) -> None:
     parcial = destino.with_name(destino.name + ".part")
     parcial.write_bytes(contenido)
     try:
@@ -83,6 +84,7 @@ def recolectar_examenes(
     # El catálogo viene del más antiguo al más reciente: se baja primero lo reciente.
     nuevos = [e for e in reversed(catalogo) if e.archivo not in existentes]
     resultado = ResultadoRecoleccion(
+        catalogo=catalogo,
         encontrados=len(catalogo),
         ya_descargados=len(catalogo) - len(nuevos),
         nuevos=[e.archivo for e in nuevos],
@@ -91,7 +93,7 @@ def recolectar_examenes(
         if resultado.descargados or resultado.errores:
             esperar(PAUSA_ENTRE_DESCARGAS)
         try:
-            _guardar(carpeta / examen.archivo, portal.descargar_pdf(examen))
+            guardar_pdf(carpeta / examen.archivo, portal.descargar_pdf(examen))
         except Exception as error:  # un PDF malo no detiene a los demás
             resultado.errores.append({"archivo": examen.archivo, "motivo": str(error)})
         else:

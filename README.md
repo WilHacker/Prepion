@@ -185,6 +185,7 @@ cp .env.example .env
 | `PROGRAMADOR_ACTIVO` | Opcional | Activa el programador interno de FastAPI (`true` por defecto; reemplaza a n8n) |
 | `RECOLECCION_MESES` / `RECOLECCION_CADA_DIAS` | Opcional | Meses (`12,1,2,6,7,8`) y frecuencia en días (`7`) del scraping automático |
 | `RECALIBRACION_CADA_DIAS` | Opcional | Frecuencia en días (`1`) de recalibración IRT/BKT |
+| `CORS_ORIGENES` | Opcional | Orígenes web permitidos, separados por comas (`http://localhost:5173` por defecto) |
 | `JWT_SECRETO` | Sí (auth) | Secreto largo (≥ 32 caracteres) para firmar tokens JWT de sesión |
 | `ADMIN_CORREO` / `ADMIN_CONTRASENA` | Para admin | Credenciales iniciales para crear la cuenta administradora con `pnpm run admin:crear` |
 

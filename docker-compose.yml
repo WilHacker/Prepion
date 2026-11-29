@@ -32,6 +32,7 @@ services:
       RECOLECCION_MESES: ${RECOLECCION_MESES:-12,1,2,6,7,8}
       RECOLECCION_CADA_DIAS: ${RECOLECCION_CADA_DIAS:-7}
       RECALIBRACION_CADA_DIAS: ${RECALIBRACION_CADA_DIAS:-1}
+      CORS_ORIGENES: ${CORS_ORIGENES:-http://localhost:5173}
       # Login: firma de sesiones y cuenta de administrador.
       JWT_SECRETO: ${JWT_SECRETO}
       ADMIN_CORREO: ${ADMIN_CORREO}

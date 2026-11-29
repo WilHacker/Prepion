@@ -17,7 +17,11 @@ from app.features.conocimiento.infrastructure.persistence.tablas import PaqueteC
 from app.features.cuentas.infrastructure.cli import main
 from app.features.examenes.domain.pregunta_extraida import PreguntaExtraida
 from app.features.examenes.infrastructure.http.router import obtener_carpeta, obtener_portal
-from app.features.examenes.infrastructure.persistence.tablas import ExamenTabla
+from app.features.examenes.infrastructure.persistence.tablas import (
+    ExamenPortalTabla,
+    ExamenTabla,
+)
+from app.features.preguntas.infrastructure.persistence.banco_repositorio import BancoRepositorioSql
 from app.features.preguntas.infrastructure.persistence.tablas import (
     BancoVersionTabla,
     PreguntaTabla,
@@ -68,6 +72,7 @@ def motor() -> Iterator[Engine]:
                 UsuarioTabla,
                 RespuestaTabla,
                 ExamenTabla,
+                ExamenPortalTabla,
                 TemaTabla,
                 PreguntaTabla,
                 BancoVersionTabla,
@@ -109,6 +114,8 @@ RUTAS = [
     ("GET", "/api/admin/resumen"),
     ("GET", "/api/admin/examenes"),
     ("POST", "/api/admin/examenes/recolectar"),
+    ("POST", "/api/admin/examenes/2026-1-1op.pdf/descargar"),
+    ("GET", "/api/admin/examenes/2026-1-1op.pdf/pdf"),
     ("POST", "/api/admin/conocimiento/recalibrar"),
     ("GET", "/api/admin/examenes/2026-1-1op.pdf/preguntas"),
     ("POST", "/api/admin/examenes/2026-1-1op.pdf/publicar"),
@@ -145,6 +152,9 @@ def test_lista_los_examenes_descargados_con_su_veredicto(cliente: TestClient) ->
     assert r.json() == [
         {
             "archivo": "2026-1-1op.pdf",
+            "titulo": "2026-1-1op",
+            "estado": "descargado",
+            "tamanoBytes": 10,
             "paginas": 2,
             "preguntas": 20,
             "conCincoOpciones": 20,
@@ -257,3 +267,78 @@ def test_publicar_rechaza_archivos_inexistentes_o_con_nombre_peligroso(
     cliente: TestClient, archivo: str
 ) -> None:
     assert _publicar(cliente, _entrada("A1"), archivo=archivo).status_code >= 400
+
+
+@pytest.mark.parametrize(
+    ("opciones", "respuesta"),
+    [
+        (("a", "", "c", "d"), "C"),  # hueco intermedio: descartarlo correría las letras
+        (("a", "b", "c"), "E"),  # la respuesta no tiene opción
+        (("a", "b", "c", " ", ""), "D"),  # la respuesta apunta a una opción vacía
+    ],
+)
+def test_publicar_no_desplaza_ni_inventa_letras(
+    cliente: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    opciones: tuple[str, ...],
+    respuesta: str,
+) -> None:
+    filas = [_pregunta("A1", opciones)]
+    monkeypatch.setattr(publicar, "extraer_preguntas", lambda ruta, destino: filas)
+
+    assert _publicar(cliente, _entrada("A1", respuesta)).status_code == 422
+
+
+def test_publicar_recorta_las_opciones_vacias_del_final(
+    cliente: TestClient, motor: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    filas = [_pregunta("A1", (" a ", "b", "c", "", " "))]
+    monkeypatch.setattr(publicar, "extraer_preguntas", lambda ruta, destino: filas)
+
+    assert _publicar(cliente, _entrada("A1", "C")).status_code == 200
+    with Session(motor) as sesion:
+        contenido = BancoRepositorioSql(sesion).obtener_contenido(1)
+    assert contenido is not None
+    assert contenido["preguntas"][0]["opciones"] == ["a", "b", "c"]
+
+
+def _fila_publicada(motor: Engine) -> dict[str, object]:
+    with Session(motor) as sesion:
+        contenido = BancoRepositorioSql(sesion).obtener_contenido(1)
+    assert contenido is not None
+    fila: dict[str, object] = contenido["preguntas"][0]
+    return fila
+
+
+def test_publicar_usa_el_enunciado_y_las_opciones_corregidas(
+    cliente: TestClient, motor: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    filas = [_pregunta("A1", ("a", "", "c"))]  # sin corrección no se podría publicar
+    monkeypatch.setattr(publicar, "extraer_preguntas", lambda ruta, destino: filas)
+    entrada = {
+        **_entrada("A1", "B"),
+        "enunciado": " Enunciado corregido ",
+        "opciones": ["uno", "dos", "tres", "", ""],
+    }
+
+    assert _publicar(cliente, entrada).status_code == 200
+    fila = _fila_publicada(motor)
+    assert fila["enunciado"] == "Enunciado corregido"
+    assert fila["opciones"] == ["uno", "dos", "tres"]
+
+
+@pytest.mark.usefixtures("pdf_extraido")
+@pytest.mark.parametrize(
+    "correccion",
+    [
+        {"opciones": ["uno", "", "tres"]},  # la corrección tampoco puede dejar huecos
+        {"opciones": ["a", "b", "c", "d", "e", "f"]},  # solo existen las letras A-E
+        {"opciones": ["a" * 501, "b"]},
+        {"enunciado": "   "},
+        {"enunciado": "a" * 4001},
+    ],
+)
+def test_publicar_valida_las_correcciones(
+    cliente: TestClient, correccion: dict[str, object]
+) -> None:
+    assert _publicar(cliente, {**_entrada("A1"), **correccion}).status_code == 422

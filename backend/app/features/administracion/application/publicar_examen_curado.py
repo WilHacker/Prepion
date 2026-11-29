@@ -4,10 +4,11 @@ import copy
 import re
 import tempfile
 import uuid
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 from sqlmodel import Session
 
@@ -47,6 +48,14 @@ class PreguntaCuradaEntradaDto(_Dto):
     respuesta: str = Field(min_length=1, max_length=1)
     tema: str = Field(min_length=1, max_length=120)
     explicacion: str = Field(min_length=1, max_length=500)
+    # Correcciones del curador; si faltan se usa lo que extrajo el PDF.
+    enunciado: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+        | None
+    ) = None
+    opciones: list[Annotated[str, StringConstraints(max_length=500)]] | None = Field(
+        default=None, max_length=5
+    )
 
 
 class PublicarExamenRequestDto(_Dto):
@@ -59,7 +68,7 @@ class ResultadoPublicacionExamenDto(_Dto):
     total_banco: int
 
 
-def _resolver_pdf(carpeta: Path, archivo: str) -> Path:
+def resolver_pdf(carpeta: Path, archivo: str) -> Path:
     if not _NOMBRE_PDF.fullmatch(archivo) or ".." in archivo:
         raise ReglaDeNegocioError(f"Nombre de archivo no permitido: {archivo}")
     ruta = carpeta / archivo
@@ -70,7 +79,7 @@ def _resolver_pdf(carpeta: Path, archivo: str) -> Path:
 
 def extraer_preguntas_de_pdf(carpeta: Path, archivo: str) -> list[PreguntaExtraida]:
     """Ejecuta PyMuPDF sobre el PDF descargado (sin escribir imágenes permanentes)."""
-    ruta = _resolver_pdf(carpeta, archivo)
+    ruta = resolver_pdf(carpeta, archivo)
     with tempfile.TemporaryDirectory() as temporal:
         extraidas = extraer_preguntas(ruta, Path(temporal))
     unicas: dict[str, PreguntaExtraida] = {}
@@ -131,6 +140,22 @@ def _asegurar_tema_en_banco(
     return tema_id
 
 
+def _opciones_publicables(codigo: str, crudas: Sequence[str], respuesta: str) -> list[str]:
+    """La posición define la letra: solo se pueden recortar las vacías del final."""
+    opciones = [o.strip() for o in crudas]
+    while opciones and not opciones[-1]:
+        opciones.pop()
+    if len(opciones) < 2:
+        raise ReglaDeNegocioError(f"La pregunta {codigo} no tiene al menos 2 opciones de texto.")
+    if not all(opciones):
+        raise ReglaDeNegocioError(
+            f"La pregunta {codigo} tiene una opción vacía entre otras con texto."
+        )
+    if ord(respuesta) - ord("A") >= len(opciones):
+        raise ReglaDeNegocioError(f"La pregunta {codigo} no tiene la opción {respuesta}.")
+    return opciones
+
+
 def _validar_y_construir_fila(
     entrada: PreguntaCuradaEntradaDto,
     por_codigo: dict[str, PreguntaExtraida],
@@ -148,18 +173,17 @@ def _validar_y_construir_fila(
     respuesta = entrada.respuesta.strip().upper()
     if respuesta not in _RESPUESTAS_VALIDAS:
         raise ReglaDeNegocioError(f"Respuesta inválida '{entrada.respuesta}' en {entrada.codigo}.")
-    opciones = [o.strip() for o in pregunta.opciones if o.strip()]
-    if len(opciones) < 2:
-        raise ReglaDeNegocioError(
-            f"La pregunta {entrada.codigo} no tiene al menos 2 opciones de texto."
-        )
+    crudas = pregunta.opciones if entrada.opciones is None else entrada.opciones
+    opciones = _opciones_publicables(entrada.codigo, crudas, respuesta)
     tema_id = _asegurar_tema_en_banco(temas, tema_por_clave, pregunta.materia, entrada.tema.strip())
     return {
         "id": _id_estable("pregunta", archivo, pregunta.codigo),
         "examenId": examen_id,
         "codigo": pregunta.codigo,
         "temaId": tema_id,
-        "enunciado": pregunta.enunciado.strip() or f"Pregunta {pregunta.codigo}",
+        "enunciado": entrada.enunciado
+        or pregunta.enunciado.strip()
+        or f"Pregunta {pregunta.codigo}",
         "opciones": opciones,
         "respuesta": respuesta,
         "explicacion": entrada.explicacion.strip(),

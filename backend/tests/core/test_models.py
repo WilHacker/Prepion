@@ -5,6 +5,7 @@ import app.core.models  # noqa: F401  registra las tablas
 TABLAS_ESPERADAS = {
     "banco_versiones",
     "examenes",
+    "examenes_portal",
     "paquetes_conocimiento",
     "preguntas",
     "reportes",

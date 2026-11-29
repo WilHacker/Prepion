@@ -1,22 +1,28 @@
-from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 from sqlalchemy import func
 from sqlmodel import Session, col, select
 
 from app.core.database import get_session
+from app.features.administracion.application.catalogo_portal import (
+    Analizador,
+    descargar_del_catalogo,
+    listar_catalogo,
+    registrar_recoleccion,
+)
 from app.features.administracion.application.publicar_examen_curado import (
     PreguntaExtraidaAdminDto,
     PublicarExamenRequestDto,
     ResultadoPublicacionExamenDto,
     extraer_preguntas_de_pdf,
     publicar_preguntas_al_banco,
+    resolver_pdf,
 )
-from app.features.administracion.domain.curabilidad import Curabilidad
 from app.features.administracion.infrastructure.analizador_pdf import analizar_pdf
 from app.features.auth.infrastructure.persistence.tablas import UsuarioTabla
 from app.features.conocimiento.application.recalibrar_conocimiento import (
@@ -36,6 +42,7 @@ from app.features.examenes.application.recolectar_examenes import (
     recolectar_examenes,
 )
 from app.features.examenes.infrastructure.http.router import obtener_carpeta, obtener_portal
+from app.features.examenes.infrastructure.persistence.tablas import ExamenPortalTabla
 from app.features.preguntas.infrastructure.persistence.tablas import (
     BancoVersionTabla,
     PreguntaTabla,
@@ -44,7 +51,6 @@ from app.features.sincronizacion.infrastructure.persistence.tablas import Respue
 
 router = APIRouter(prefix="/admin", tags=["administracion"], dependencies=[Depends(cuenta_admin)])
 SesionDep = Annotated[Session, Depends(get_session)]
-Analizador = Callable[[Path], Curabilidad]
 
 
 def obtener_analizador() -> Analizador:
@@ -66,7 +72,12 @@ class ResumenDto(_Dto):
 
 
 class ExamenAnalizadoDto(_Dto):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, from_attributes=True)
+
     archivo: str
+    titulo: str
+    estado: str
+    tamano_bytes: int | None
     paginas: int
     preguntas: int
     con_cinco_opciones: int
@@ -103,31 +114,51 @@ def resumen(sesion: SesionDep, carpeta: Annotated[Path, Depends(obtener_carpeta)
 
 @router.get("/examenes")
 def examenes(
+    sesion: SesionDep,
     carpeta: Annotated[Path, Depends(obtener_carpeta)],
     analizador: Annotated[Analizador, Depends(obtener_analizador)],
+    incluir_pendientes: Annotated[bool, Query(alias="incluirPendientes")] = False,
 ) -> list[ExamenAnalizadoDto]:
-    pdfs = sorted(carpeta.glob("*.pdf")) if carpeta.exists() else []
-    resultados = ((p, analizador(p)) for p in pdfs)
-    return [
-        ExamenAnalizadoDto(
-            archivo=p.name,
-            paginas=c.paginas,
-            preguntas=c.preguntas,
-            con_cinco_opciones=c.con_cinco_opciones,
-            veredicto=c.veredicto.value,
-            motivo=c.motivo,
-        )
-        for p, c in resultados
-    ]
+    filas = listar_catalogo(sesion, carpeta, analizador, incluir_pendientes=incluir_pendientes)
+    return [ExamenAnalizadoDto.model_validate(f) for f in filas]
 
 
 @router.post("/examenes/recolectar")
 def recolectar(
+    sesion: SesionDep,
     portal: Annotated[Portal, Depends(obtener_portal)],
     carpeta: Annotated[Path, Depends(obtener_carpeta)],
-    limite: Annotated[int, Query(ge=1, le=50)] = 10,
+    analizador: Annotated[Analizador, Depends(obtener_analizador)],
+    limite: Annotated[int, Query(ge=0, le=50)] = 10,
 ) -> ResultadoRecoleccionDto:
-    return ResultadoRecoleccionDto.desde(recolectar_examenes(portal, carpeta, limite))
+    """Con `limite=0` solo actualiza el catálogo, sin descargar."""
+    resultado = recolectar_examenes(portal, carpeta, limite)
+    registrar_recoleccion(sesion, carpeta, analizador, resultado)
+    return ResultadoRecoleccionDto.desde(resultado)
+
+
+@router.post("/examenes/{archivo}/descargar")
+def descargar_examen(
+    archivo: str,
+    sesion: SesionDep,
+    portal: Annotated[Portal, Depends(obtener_portal)],
+    carpeta: Annotated[Path, Depends(obtener_carpeta)],
+    analizador: Annotated[Analizador, Depends(obtener_analizador)],
+) -> ExamenAnalizadoDto:
+    fila: ExamenPortalTabla = descargar_del_catalogo(sesion, portal, carpeta, analizador, archivo)
+    return ExamenAnalizadoDto.model_validate(fila)
+
+
+# `:path` para que un `../` llegue a la validación y responda 422.
+@router.get("/examenes/{archivo:path}/pdf", response_class=FileResponse)
+def ver_pdf(archivo: str, carpeta: Annotated[Path, Depends(obtener_carpeta)]) -> FileResponse:
+    return FileResponse(
+        resolver_pdf(carpeta, archivo),
+        media_type="application/pdf",
+        filename=archivo,
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @router.get("/examenes/{archivo}/preguntas")

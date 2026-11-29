@@ -23,6 +23,12 @@ class Settings(BaseSettings):
     recoleccion_limite: int = 10
     recalibracion_cada_dias: int = 1
     programador_intervalo_segundos: int = 3600
+    # Orígenes del navegador que pueden llamar a la API, separados por comas.
+    cors_origenes: str = "http://localhost:5173"
+
+    def origenes_cors(self) -> list[str]:
+        origenes = (o.strip().rstrip("/") for o in self.cors_origenes.split(","))
+        return [o for o in origenes if o]
 
     def meses_de_recoleccion(self) -> frozenset[int]:
         meses: set[int] = set()
