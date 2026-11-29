@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { GuiaYDescarga } from '../components/GuiaYDescarga';
+import { MetricasBanco } from '../components/MetricasBanco';
 
 interface Pilar {
   etiqueta: string;
@@ -56,15 +58,15 @@ export function LandingPage() {
             >
               Modelo adaptativo
             </a>
+            <a href="#guia" className="text-sm font-medium text-[#A3B1C6] transition-colors hover:text-[#FFF275]">
+              Guía rápida
+            </a>
             <a
               href="#descarga"
               className="text-sm font-medium text-[#A3B1C6] transition-colors hover:text-[#FFF275]"
             >
               Descarga
             </a>
-            <span className="rounded-full bg-[#FFF275] px-3 py-1 text-xs font-semibold tracking-wider text-[#0B1320] uppercase">
-              En construcción
-            </span>
           </nav>
         </div>
       </header>
@@ -85,14 +87,12 @@ export function LandingPage() {
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                disabled
-                title="Enlace de descarga disponible próximamente"
-                className="cursor-not-allowed rounded-xl bg-[#F86624] px-6 py-3.5 text-[15px] font-semibold text-[#0B1320] opacity-85 transition-shadow hover:shadow-[0_0_16px_rgba(248,102,36,0.4)]"
+              <a
+                href="#descarga"
+                className="rounded-xl bg-[#F86624] px-6 py-3.5 text-[15px] font-semibold text-[#0B1320] transition-shadow hover:shadow-[0_0_16px_rgba(248,102,36,0.4)]"
               >
-                Descargar APK (Próximamente)
-              </button>
+                Descargar la app
+              </a>
               <a
                 href="#modelo"
                 className="rounded-xl border-[1.5px] border-[#2D9CDB] px-6 py-3.5 text-[15px] font-semibold text-[#2D9CDB] transition-colors hover:border-[#FFF275] hover:text-[#FFF275]"
@@ -102,6 +102,8 @@ export function LandingPage() {
             </div>
           </div>
         </section>
+
+        <MetricasBanco />
 
         <section id="modelo" className="border-t border-white/10 py-16 md:py-20">
           <div className="mx-auto max-w-6xl px-6">
@@ -133,22 +135,7 @@ export function LandingPage() {
           </div>
         </section>
 
-        <section id="descarga" className="border-t border-white/10 py-16 md:py-20">
-          <div className="mx-auto max-w-6xl px-6">
-            <div className="rounded-2xl border border-white/10 bg-[#131E30] p-8 md:p-10">
-              <span className="inline-block rounded-full border border-[#F9C80E] bg-[#F9C80E]/15 px-3 py-1 text-xs font-semibold text-[#F9C80E]">
-                Portal web en desarrollo
-              </span>
-              <h2 className="mt-4 text-2xl font-bold text-[#F8FAFC] md:text-3xl">
-                Descarga oficial y recursos próximamente
-              </h2>
-              <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#A3B1C6]">
-                Esta página servirá como punto oficial para descargar la aplicación de Prepion,
-                consultar novedades del banco de preguntas y acceder a futuras herramientas web.
-              </p>
-            </div>
-          </div>
-        </section>
+        <GuiaYDescarga />
       </main>
 
       <footer className="border-t border-white/10 py-8">
@@ -163,6 +150,12 @@ export function LandingPage() {
               Prepion · Equipo GrandTheftCode (Abstracthon 2026)
             </span>
           </div>
+          <Link
+            to="/admin"
+            className="text-sm font-medium text-[#2D9CDB] hover:text-[#FFF275] hover:underline"
+          >
+            Acceso de administración
+          </Link>
           <a
             href="https://github.com/WilHacker/Prepion"
             target="_blank"
