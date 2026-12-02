@@ -39,7 +39,7 @@ services:
       ADMIN_CORREO: ${ADMIN_CORREO}
       ADMIN_CONTRASENA: ${ADMIN_CONTRASENA}
     volumes:
-      - ./data:/srv/data
+      - ${DATA_VOLUME:-./data}:/srv/data
     ports:
       - "8800:8000" # 8000 está reservado por Windows/Hyper-V en esta PC
     depends_on:
@@ -54,10 +54,12 @@ services:
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
     volumes:
-      - ./data:/srv/data
+      - ${DATA_VOLUME:-./data}:/srv/data
     depends_on:
       postgres:
         condition: service_healthy
 
 volumes:
   postgres_data:
+  # Datos de la API (PDF, borradores e imágenes). En el servidor se usa con DATA_VOLUME=prepion_data.
+  prepion_data:
