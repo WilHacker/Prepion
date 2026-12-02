@@ -15,7 +15,9 @@ from sqlmodel import Session
 from app.features.examenes.domain.parseo_catalogo import inferir_gestion_y_tipo
 from app.features.examenes.domain.pregunta_extraida import PreguntaExtraida
 from app.features.examenes.infrastructure.adapters.extractor_pdf import extraer_preguntas
+from app.features.preguntas.application.imagenes_preguntas import resolver_imagen
 from app.features.preguntas.infrastructure.persistence.banco_repositorio import BancoRepositorioSql
+from app.features.revisiones.application.verificacion import marcar_verificadas
 from app.shared.domain.errores import RecursoNoEncontradoError, ReglaDeNegocioError
 
 _NOMBRE_PDF = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*\.pdf$")
@@ -56,6 +58,8 @@ class PreguntaCuradaEntradaDto(_Dto):
     opciones: list[Annotated[str, StringConstraints(max_length=500)]] | None = Field(
         default=None, max_length=5
     )
+    # Ausente: se conserva la imagen publicada; `null`: se quita; nombre: la subida por el admin.
+    ruta_imagen: str | None = None
 
 
 class PublicarExamenRequestDto(_Dto):
@@ -68,9 +72,13 @@ class ResultadoPublicacionExamenDto(_Dto):
     total_banco: int
 
 
-def resolver_pdf(carpeta: Path, archivo: str) -> Path:
+def validar_nombre_pdf(archivo: str) -> None:
     if not _NOMBRE_PDF.fullmatch(archivo) or ".." in archivo:
         raise ReglaDeNegocioError(f"Nombre de archivo no permitido: {archivo}")
+
+
+def resolver_pdf(carpeta: Path, archivo: str) -> Path:
+    validar_nombre_pdf(archivo)
     ruta = carpeta / archivo
     if not ruta.is_file():
         raise RecursoNoEncontradoError(f"No se encontró el examen descargado {archivo}.")
@@ -140,7 +148,7 @@ def _asegurar_tema_en_banco(
     return tema_id
 
 
-def _opciones_publicables(codigo: str, crudas: Sequence[str], respuesta: str) -> list[str]:
+def opciones_publicables(codigo: str, crudas: Sequence[str], respuesta: str) -> list[str]:
     """La posición define la letra: solo se pueden recortar las vacías del final."""
     opciones = [o.strip() for o in crudas]
     while opciones and not opciones[-1]:
@@ -156,6 +164,17 @@ def _opciones_publicables(codigo: str, crudas: Sequence[str], respuesta: str) ->
     return opciones
 
 
+def _imagen_a_publicar(
+    entrada: PreguntaCuradaEntradaDto, imagenes: Path, previa: object
+) -> str | None:
+    if "ruta_imagen" not in entrada.model_fields_set:
+        return None if previa is None else str(previa)
+    if entrada.ruta_imagen is None:
+        return None
+    resolver_imagen(imagenes, entrada.ruta_imagen)  # rechaza nombres raros y archivos inexistentes
+    return entrada.ruta_imagen
+
+
 def _validar_y_construir_fila(
     entrada: PreguntaCuradaEntradaDto,
     por_codigo: dict[str, PreguntaExtraida],
@@ -166,6 +185,7 @@ def _validar_y_construir_fila(
     tipo: str,
     temas: list[dict[str, Any]],
     tema_por_clave: dict[tuple[str, str], str],
+    ruta_imagen: str | None,
 ) -> dict[str, Any]:
     pregunta = por_codigo.get(entrada.codigo)
     if pregunta is None:
@@ -174,7 +194,7 @@ def _validar_y_construir_fila(
     if respuesta not in _RESPUESTAS_VALIDAS:
         raise ReglaDeNegocioError(f"Respuesta inválida '{entrada.respuesta}' en {entrada.codigo}.")
     crudas = pregunta.opciones if entrada.opciones is None else entrada.opciones
-    opciones = _opciones_publicables(entrada.codigo, crudas, respuesta)
+    opciones = opciones_publicables(entrada.codigo, crudas, respuesta)
     tema_id = _asegurar_tema_en_banco(temas, tema_por_clave, pregunta.materia, entrada.tema.strip())
     return {
         "id": _id_estable("pregunta", archivo, pregunta.codigo),
@@ -187,7 +207,7 @@ def _validar_y_construir_fila(
         "opciones": opciones,
         "respuesta": respuesta,
         "explicacion": entrada.explicacion.strip(),
-        "rutaImagen": None,
+        "rutaImagen": ruta_imagen,
         "fuente": _fuente_legible(gestion, tipo, pregunta.codigo),
     }
 
@@ -197,6 +217,7 @@ def publicar_preguntas_al_banco(
     carpeta: Path,
     archivo: str,
     entradas: list[PreguntaCuradaEntradaDto],
+    imagenes: Path,
 ) -> ResultadoPublicacionExamenDto:
     """Agrega las preguntas curadas del PDF al banco publicado y sube su versión."""
     extraidas = extraer_preguntas_de_pdf(carpeta, archivo)
@@ -219,6 +240,8 @@ def publicar_preguntas_al_banco(
 
     agregadas = 0
     for entrada in entradas:
+        indice = indice_pregunta.get((examen_id, entrada.codigo))
+        previa = None if indice is None else preguntas[indice].get("rutaImagen")
         nueva_fila = _validar_y_construir_fila(
             entrada,
             por_codigo,
@@ -228,6 +251,7 @@ def publicar_preguntas_al_banco(
             tipo=tipo,
             temas=temas,
             tema_por_clave=tema_por_clave,
+            ruta_imagen=_imagen_a_publicar(entrada, imagenes, previa),
         )
         clave_preg = (examen_id, str(nueva_fila["codigo"]))
         if clave_preg in indice_pregunta:
@@ -237,6 +261,7 @@ def publicar_preguntas_al_banco(
             preguntas.append(nueva_fila)
             agregadas += 1
 
+    marcar_verificadas(sesion, preguntas)  # lo que cambió pierde sus aprobaciones; lo igual, no
     nuevo_contenido: dict[str, Any] = {
         "version": version_nueva,
         "examenes": examenes,

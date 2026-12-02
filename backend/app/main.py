@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.core.errors import registrar_manejadores_de_errores
+from app.core.limites import registrar_limite_de_peticiones
 from app.core.programador import crear_lifespan
 from app.features.administracion.infrastructure.http.router import router as administracion_router
 from app.features.configuracion.infrastructure.http.router import (
@@ -17,7 +18,10 @@ from app.features.health.infrastructure.http.router import router as health_rout
 from app.features.preguntas.infrastructure.http.router import router as preguntas_router
 from app.features.preguntas.infrastructure.http.temas_router import router as temas_router
 from app.features.publico.infrastructure.http.router import router as publico_router
+from app.features.ranking.infrastructure.http.router import router as ranking_router
 from app.features.reportes.infrastructure.http.router import router as reportes_router
+from app.features.revisiones.infrastructure.http.router import router as revisiones_router
+from app.features.simulacros.infrastructure.http.router import router as simulacros_router
 from app.features.sincronizacion.infrastructure.http.router import (
     router as sincronizacion_router,
 )
@@ -36,6 +40,7 @@ def create_app(*, programador_activo: bool | None = None) -> FastAPI:
         lifespan=crear_lifespan(activo=usar_programador),
     )
     registrar_manejadores_de_errores(app)
+    registrar_limite_de_peticiones(app)
     # Sin cookies: la sesión viaja en la cabecera Authorization.
     app.add_middleware(
         CORSMiddleware,
@@ -53,7 +58,10 @@ def create_app(*, programador_activo: bool | None = None) -> FastAPI:
     app.include_router(sincronizacion_router, prefix="/api")
     app.include_router(conocimiento_router, prefix="/api")
     app.include_router(cuentas_router, prefix="/api")
+    app.include_router(ranking_router, prefix="/api")
+    app.include_router(simulacros_router, prefix="/api")
     app.include_router(administracion_router, prefix="/api")
+    app.include_router(revisiones_router, prefix="/api")
     return app
 
 

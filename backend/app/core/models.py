@@ -13,6 +13,8 @@ from app.features.preguntas.infrastructure.persistence.tablas import (
     TemaTabla,
 )
 from app.features.reportes.infrastructure.persistence.tablas import ReporteTabla
+from app.features.revisiones.infrastructure.persistence.tablas import RevisionPreguntaTabla
+from app.features.simulacros.infrastructure.persistence.tablas import SimulacroTabla
 from app.features.sincronizacion.infrastructure.persistence.tablas import RespuestaTabla
 
 __all__ = [
@@ -22,7 +24,9 @@ __all__ = [
     "PaqueteConocimientoTabla",
     "PreguntaTabla",
     "ReporteTabla",
+    "RevisionPreguntaTabla",
     "RespuestaTabla",
+    "SimulacroTabla",
     "TareaProgramadaTabla",
     "TemaTabla",
     "UsuarioTabla",

@@ -21,12 +21,14 @@ from app.features.examenes.infrastructure.persistence.tablas import (
     ExamenPortalTabla,
     ExamenTabla,
 )
+from app.features.preguntas.infrastructure.http.router import obtener_carpeta_imagenes
 from app.features.preguntas.infrastructure.persistence.banco_repositorio import BancoRepositorioSql
 from app.features.preguntas.infrastructure.persistence.tablas import (
     BancoVersionTabla,
     PreguntaTabla,
     TemaTabla,
 )
+from app.features.revisiones.infrastructure.persistence.tablas import RevisionPreguntaTabla
 from app.features.sincronizacion.infrastructure.persistence.tablas import RespuestaTabla
 from app.main import create_app
 
@@ -77,6 +79,7 @@ def motor() -> Iterator[Engine]:
                 PreguntaTabla,
                 BancoVersionTabla,
                 PaqueteConocimientoTabla,
+                RevisionPreguntaTabla,
             )
         ],
     )
@@ -99,6 +102,7 @@ def cliente(motor: Engine, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> I
 
     app.dependency_overrides[get_session] = sesion
     app.dependency_overrides[obtener_carpeta] = lambda: tmp_path
+    app.dependency_overrides[obtener_carpeta_imagenes] = lambda: tmp_path / "imagenes"
     app.dependency_overrides[obtener_portal] = lambda: _PortalFalso()
     app.dependency_overrides[obtener_analizador] = lambda: lambda ruta: evaluar(2, 6000, 20, 20)
     yield TestClient(app)
@@ -119,6 +123,7 @@ RUTAS = [
     ("POST", "/api/admin/conocimiento/recalibrar"),
     ("GET", "/api/admin/examenes/2026-1-1op.pdf/preguntas"),
     ("POST", "/api/admin/examenes/2026-1-1op.pdf/publicar"),
+    ("PUT", "/api/admin/examenes/2026-1-1op.pdf/preguntas/A1/imagen"),
 ]
 
 
@@ -342,3 +347,51 @@ def test_publicar_valida_las_correcciones(
     cliente: TestClient, correccion: dict[str, object]
 ) -> None:
     assert _publicar(cliente, {**_entrada("A1"), **correccion}).status_code == 422
+
+
+PNG = bytes([0x89]) + b"PNG" + bytes([0x0D, 0x0A, 0x1A, 0x0A]) + b"x"
+
+
+def _subir_imagen(cliente: TestClient, tmp_path: Path, nombre: str = "2026-1-1op_A1_ab12cd34.png"):
+    carpeta = tmp_path / "imagenes"
+    carpeta.mkdir(exist_ok=True)
+    (carpeta / nombre).write_bytes(PNG)
+    return nombre
+
+
+@pytest.mark.usefixtures("pdf_extraido")
+def test_publicar_incluye_la_imagen_subida_en_el_banco(
+    cliente: TestClient, motor: Engine, tmp_path: Path
+) -> None:
+    nombre = _subir_imagen(cliente, tmp_path)
+
+    assert _publicar(cliente, {**_entrada("A1"), "rutaImagen": nombre}).status_code == 200
+    assert _fila_publicada(motor)["rutaImagen"] == nombre
+
+
+@pytest.mark.usefixtures("pdf_extraido")
+@pytest.mark.parametrize("ruta", ["no-existe.png", "../secreto.png", "a.exe"])
+def test_publicar_rechaza_imagenes_que_no_estan_en_la_carpeta(
+    cliente: TestClient, ruta: str
+) -> None:
+    assert _publicar(cliente, {**_entrada("A1"), "rutaImagen": ruta}).status_code in (404, 422)
+
+
+@pytest.mark.usefixtures("pdf_extraido")
+def test_republicar_sin_tocar_la_imagen_la_conserva_y_con_null_la_quita(
+    cliente: TestClient, motor: Engine, tmp_path: Path
+) -> None:
+    nombre = _subir_imagen(cliente, tmp_path)
+    _publicar(cliente, {**_entrada("A1"), "rutaImagen": nombre})
+
+    _publicar(cliente, _entrada("A1"))  # sin el campo: se queda como estaba
+    with Session(motor) as sesion:
+        v2 = BancoRepositorioSql(sesion).obtener_contenido(2)
+    assert v2 is not None
+    assert v2["preguntas"][0]["rutaImagen"] == nombre
+
+    _publicar(cliente, {**_entrada("A1"), "rutaImagen": None})  # null: se elimina
+    with Session(motor) as sesion:
+        v3 = BancoRepositorioSql(sesion).obtener_contenido(3)
+    assert v3 is not None
+    assert v3["preguntas"][0]["rutaImagen"] is None

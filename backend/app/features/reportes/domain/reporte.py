@@ -12,7 +12,7 @@ MOTIVOS_VALIDOS = {
 }
 
 ESTADO_PENDIENTE = "pendiente"
-ESTADO_REVISADO = "revisado"
+ESTADO_RESUELTO = "resuelto"
 ESTADO_DESCARTADO = "descartado"
 
 
@@ -26,6 +26,7 @@ class Reporte:
     estado: str
     creado_en: datetime
     actualizado_en: datetime
+    nota: str | None = None
 
     def __post_init__(self) -> None:
         if not self.motivo or not self.motivo.strip():

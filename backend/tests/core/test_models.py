@@ -10,6 +10,8 @@ TABLAS_ESPERADAS = {
     "preguntas",
     "reportes",
     "respuestas",
+    "revisiones_preguntas",
+    "simulacros",
     "tareas_programadas",
     "temas",
     "usuarios",

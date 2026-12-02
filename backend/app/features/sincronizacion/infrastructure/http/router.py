@@ -1,9 +1,10 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session
 
 from app.core.database import get_session
+from app.core.limites import LIMITE_SINCRONIZACION, limiter
 from app.features.auth.domain.identidad import IdentidadUsuario
 from app.features.auth.infrastructure.http.dependencias import asegurar_identidad_en_bd
 from app.features.sincronizacion.application.dto.lote_respuestas_dto import (
@@ -23,7 +24,9 @@ IdentidadDep = Annotated[IdentidadUsuario, Depends(asegurar_identidad_en_bd)]
 
 
 @router.post("/lote", response_model=LoteRespuestasResponse)
+@limiter.limit(LIMITE_SINCRONIZACION)
 def sincronizar_respuestas_lote(
+    request: Request,
     lote: LoteRespuestasRequest,
     identidad: IdentidadDep,
     sesion: SesionDep,

@@ -173,7 +173,8 @@ class BancoRepositorioSql:
             existente.tema_id = tm_id
             existente.enunciado = enunciado or existente.enunciado
             existente.opciones = opciones or existente.opciones
-            existente.imagen = imagen or existente.imagen
+            if "rutaImagen" in datos or "imagen" in datos:
+                existente.imagen = imagen  # `None` quita la imagen
             existente.respuesta = respuesta or existente.respuesta
             existente.explicacion = explicacion or existente.explicacion
             existente.fuente = fuente or existente.fuente

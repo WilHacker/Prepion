@@ -1,7 +1,7 @@
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
@@ -22,6 +22,7 @@ from app.features.administracion.application.publicar_examen_curado import (
     extraer_preguntas_de_pdf,
     publicar_preguntas_al_banco,
     resolver_pdf,
+    validar_nombre_pdf,
 )
 from app.features.administracion.infrastructure.analizador_pdf import analizar_pdf
 from app.features.auth.infrastructure.persistence.tablas import UsuarioTabla
@@ -43,11 +44,14 @@ from app.features.examenes.application.recolectar_examenes import (
 )
 from app.features.examenes.infrastructure.http.router import obtener_carpeta, obtener_portal
 from app.features.examenes.infrastructure.persistence.tablas import ExamenPortalTabla
+from app.features.preguntas.application.imagenes_preguntas import MAX_BYTES, guardar_imagen
+from app.features.preguntas.infrastructure.http.router import obtener_carpeta_imagenes
 from app.features.preguntas.infrastructure.persistence.tablas import (
     BancoVersionTabla,
     PreguntaTabla,
 )
 from app.features.sincronizacion.infrastructure.persistence.tablas import RespuestaTabla
+from app.shared.domain.errores import ReglaDeNegocioError
 
 router = APIRouter(prefix="/admin", tags=["administracion"], dependencies=[Depends(cuenta_admin)])
 SesionDep = Annotated[Session, Depends(get_session)]
@@ -69,6 +73,10 @@ class ResumenDto(_Dto):
     paquete_version: int | None
     paquete_origen: str | None
     examenes_descargados: int
+
+
+class ImagenSubidaDto(_Dto):
+    ruta_imagen: str
 
 
 class ExamenAnalizadoDto(_Dto):
@@ -180,14 +188,33 @@ def preguntas_del_examen(
     ]
 
 
+@router.put("/examenes/{archivo}/preguntas/{codigo}/imagen")
+async def subir_imagen(
+    archivo: str,
+    codigo: str,
+    peticion: Request,
+    carpeta: Annotated[Path, Depends(obtener_carpeta_imagenes)],
+) -> ImagenSubidaDto:
+    """El cuerpo es la imagen cruda (sin multipart); sube o reemplaza la de una pregunta."""
+    validar_nombre_pdf(archivo)
+    if int(peticion.headers.get("content-length") or 0) > MAX_BYTES:
+        raise ReglaDeNegocioError("La imagen debe pesar entre 1 byte y 2 MB.")
+    tipo = peticion.headers.get("content-type", "")
+    examen = archivo.removesuffix(".pdf").replace(".", "-")
+    # ponytail: los archivos reemplazados quedan huérfanos en disco; limpiar si llegan a molestar.
+    nombre = guardar_imagen(carpeta, examen, codigo, await peticion.body(), tipo)
+    return ImagenSubidaDto(ruta_imagen=nombre)
+
+
 @router.post("/examenes/{archivo}/publicar")
 def publicar_examen(
     archivo: str,
     cuerpo: PublicarExamenRequestDto,
     sesion: SesionDep,
     carpeta: Annotated[Path, Depends(obtener_carpeta)],
+    imagenes: Annotated[Path, Depends(obtener_carpeta_imagenes)],
 ) -> ResultadoPublicacionExamenDto:
-    return publicar_preguntas_al_banco(sesion, carpeta, archivo, cuerpo.preguntas)
+    return publicar_preguntas_al_banco(sesion, carpeta, archivo, cuerpo.preguntas, imagenes)
 
 
 @router.post("/conocimiento/recalibrar")

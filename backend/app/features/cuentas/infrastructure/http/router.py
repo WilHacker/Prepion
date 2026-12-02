@@ -2,13 +2,19 @@ import uuid
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 from sqlmodel import Session
 
 from app.core.database import get_session
-from app.features.cuentas.application.cuentas import es_admin, iniciar_sesion, registrar
+from app.core.limites import LIMITE_LOGIN, LIMITE_REGISTRO, limiter
+from app.features.cuentas.application.cuentas import (
+    es_admin,
+    iniciar_sesion,
+    puede_revisar,
+    registrar,
+)
 from app.features.cuentas.domain.cuenta import Cuenta
 from app.features.cuentas.infrastructure.persistence.repositorio_cuentas_sql import (
     RepositorioCuentasSql,
@@ -83,13 +89,21 @@ def cuenta_admin(cuenta: Annotated[Cuenta, Depends(cuenta_actual)]) -> Cuenta:
     return cuenta
 
 
+def cuenta_revisor(cuenta: Annotated[Cuenta, Depends(cuenta_actual)]) -> Cuenta:
+    if not puede_revisar(cuenta):
+        raise ProhibidoError("Esta sección es solo para revisores y administradores.")
+    return cuenta
+
+
 @router.post("/auth/registro", status_code=201)
-def registro(datos: CredencialesRegistro, sesion: SesionDep) -> SesionDto:
+@limiter.limit(LIMITE_REGISTRO)
+def registro(request: Request, datos: CredencialesRegistro, sesion: SesionDep) -> SesionDto:
     return _sesion(registrar(RepositorioCuentasSql(sesion), datos.correo, datos.contrasena))
 
 
 @router.post("/auth/login")
-def login(datos: CredencialesLogin, sesion: SesionDep) -> SesionDto:
+@limiter.limit(LIMITE_LOGIN)
+def login(request: Request, datos: CredencialesLogin, sesion: SesionDep) -> SesionDto:
     return _sesion(iniciar_sesion(RepositorioCuentasSql(sesion), datos.correo, datos.contrasena))
 
 

@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     admin_correo: str | None = None
     admin_contrasena: str | None = None
     examenes_pdf_dir: Path = Path("../data/examenes_pdf")
+    imagenes_preguntas_dir: Path = Path("../data/imagenes_preguntas")
     # Programador interno (reemplaza a n8n): scraping periódico y recalibración IRT.
     programador_activo: bool = True
     recoleccion_meses: str = "12,1,2,6,7,8"

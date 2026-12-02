@@ -3,6 +3,7 @@ from argon2.exceptions import InvalidHashError, VerificationError
 
 from app.features.cuentas.domain.cuenta import (
     ROL_ADMIN,
+    ROL_REVISOR,
     ROL_USUARIO,
     CorreoYaRegistradoError,
     CredencialesInvalidasError,
@@ -44,3 +45,8 @@ def crear_admin(repo: RepositorioCuentas, correo: str, contrasena: str) -> Cuent
 
 def es_admin(cuenta: Cuenta) -> bool:
     return cuenta.rol == ROL_ADMIN
+
+
+def puede_revisar(cuenta: Cuenta) -> bool:
+    """Los administradores también revisan; los revisores solo revisan."""
+    return cuenta.rol in (ROL_ADMIN, ROL_REVISOR)

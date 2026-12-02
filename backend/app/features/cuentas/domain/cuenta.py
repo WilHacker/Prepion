@@ -7,6 +7,8 @@ from app.shared.domain.errores import ConflictoError, NoAutorizadoError
 
 ROL_ADMIN = "admin"
 ROL_USUARIO = "usuario"
+ROL_REVISOR = "revisor"
+ROLES_ASIGNABLES = (ROL_USUARIO, ROL_REVISOR)
 
 
 @dataclass(frozen=True)
@@ -38,6 +40,10 @@ class RepositorioCuentas(Protocol):
 
     def fijar_admin(self, correo: str, contrasena_hash: str) -> Cuenta:
         """Crea la cuenta admin o promueve la existente (y le cambia la contraseña)."""
+        ...
+
+    def cambiar_rol(self, correo: str, rol: str) -> Cuenta | None:
+        """Cambia el rol de una cuenta existente; `None` si el correo no está registrado."""
         ...
 
     def listar(self) -> list[Cuenta]: ...

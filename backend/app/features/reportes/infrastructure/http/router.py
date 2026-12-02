@@ -1,6 +1,10 @@
+import uuid
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
+from pydantic import BaseModel, ConfigDict
+from pydantic.alias_generators import to_camel
 from sqlmodel import Session
 
 from app.core.database import get_session
@@ -52,6 +56,37 @@ def crear_reporte(
         estado=reporte.estado,
         creado_en=reporte.creado_en,
     )
+
+
+class ReporteMioResponse(BaseModel):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+
+    id: uuid.UUID
+    pregunta_id: uuid.UUID
+    motivo: str
+    estado: str
+    nota: str | None
+    creado_en: datetime
+
+
+@router.get("/mios", response_model=list[ReporteMioResponse])
+def mis_reportes(
+    sesion: SesionDep, identidad: IdentidadOpcionalDep = None
+) -> list[ReporteMioResponse]:
+    """Estado de lo que reportó este celular (sin identidad no hay reportes propios)."""
+    if identidad is None:
+        return []
+    return [
+        ReporteMioResponse(
+            id=r.id,
+            pregunta_id=r.pregunta_id,
+            motivo=r.motivo,
+            estado=r.estado,
+            nota=r.nota,
+            creado_en=r.creado_en,
+        )
+        for r in RepositorioReportesSql(sesion).listar_de_usuario(identidad.usuario_id)
+    ]
 
 
 @router.get("/pendientes", response_model=list[ReporteResponse])

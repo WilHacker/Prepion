@@ -55,6 +55,18 @@ class RepositorioCuentasSql:
         self._sesion.refresh(fila)
         return _a_cuenta(fila)
 
+    def cambiar_rol(self, correo: str, rol: str) -> Cuenta | None:
+        fila = self._fila_por_correo(correo)
+        if fila is None:
+            return None
+        if fila.rol == ROL_ADMIN:  # un admin no se degrada por error desde la línea de comandos
+            return _a_cuenta(fila)
+        fila.rol = rol
+        self._sesion.add(fila)
+        self._sesion.commit()
+        self._sesion.refresh(fila)
+        return _a_cuenta(fila)
+
     def listar(self) -> list[Cuenta]:
         cuentas = (
             select(UsuarioTabla, func.count(col(RespuestaTabla.id_evento)))

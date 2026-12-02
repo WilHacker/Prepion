@@ -12,3 +12,5 @@ class UsuarioTabla(TablaBase, table=True):
     codigo_recuperacion_hash: str | None = None
     # Roles: usuario (postulante) o admin (gestiona exámenes y usuarios).
     rol: str = Field(default="usuario", max_length=10)
+    # Nombre público en el ranking; sin alias se muestra "Postulante #XXXX".
+    alias: str | None = Field(default=None, max_length=24)
