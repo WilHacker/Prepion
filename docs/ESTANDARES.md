@@ -185,7 +185,7 @@ Herramientas en la raíz (`package.json`, con **pnpm**) para todo el monorepo:
 |---|---|---|
 | `git commit` (pre-commit) | Formato y lint **solo de los archivos preparados** | Husky + lint-staged → `ruff format` + `ruff check --fix` (Python), `dart format` (Dart) |
 | `git commit` (commit-msg) | Valida el mensaje con Conventional Commits | commitlint |
-| `git push` (pre-push) | `pnpm run check`: formato, lint, tipos, análisis y **pruebas unitarias con cobertura ≥ 80 %** | ruff, mypy (estricto), flutter analyze `--fatal-infos`, pytest + pytest-cov, flutter test + `scripts/verificar-cobertura.mjs` |
+| `git push` (pre-push) | `pnpm run check`: formato, lint, tipos, análisis, **pruebas unitarias con cobertura ≥ 80 %** (backend y app) y pruebas y compilación de la web | ruff, mypy (estricto), flutter analyze `--fatal-infos`, `tsc`, pytest + pytest-cov, flutter test + `scripts/verificar-cobertura.mjs`, `node --test`, `vite build` |
 | GitHub (push a `main` y Pull Request) | Lo mismo en CI + validación de commits del PR | GitHub Actions (`.github/workflows/ci.yml`) |
 
 ### Comandos
@@ -194,9 +194,9 @@ Herramientas en la raíz (`package.json`, con **pnpm**) para todo el monorepo:
 | `pnpm install` | Instala las herramientas y activa los hooks de Git (una vez por persona) |
 | `pnpm run commit` | **Commit guiado** (commitizen): pregunta tipo, alcance y descripción |
 | `pnpm run format` | Formatea backend y app |
-| `pnpm run lint` | Formato (verificación), lint, tipos y análisis |
-| `pnpm run test` | Pruebas unitarias de ambos con cobertura mínima |
-| `pnpm run check` | `lint` + `test` (lo mismo que el pre-push) |
+| `pnpm run lint` | Formato (verificación), lint, tipos y análisis de backend, app y web |
+| `pnpm run test` | Pruebas unitarias de backend y app (cobertura mínima) y de la web |
+| `pnpm run check` | `lint` + `test` + compilación de la web (lo mismo que el pre-push y que el CI) |
 
 ### Mensajes de commit
 ```

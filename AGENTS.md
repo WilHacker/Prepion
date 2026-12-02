@@ -3,7 +3,7 @@
 - **Control manual de Git (obligatorio):** ningún agente ejecuta `git commit` ni `git push`. Solo deja los cambios listos en local; el equipo revisa, hace commit y sube a mano.
 - **Costo cero:** no agregar APIs, servicios ni hosting que funcionen con créditos o tarjeta.
 - **Desarrollo 100 % local:** app, backend y PostgreSQL corren en la computadora del equipo; el despliegue es solo para la demo.
-- **Calidad:** antes de dar algo por terminado, correr `pnpm run check` (formato, lint, tipos y pruebas con cobertura ≥ 80 %). Nunca saltarse los hooks de Git.
+- **Calidad:** antes de dar algo por terminado, correr `pnpm run check` (formato, lint, tipos, pruebas con cobertura ≥ 80 % en backend y app, y pruebas y compilación de la web). Nunca saltarse los hooks de Git.
 - **Secretos:** nunca en el código ni en Git; van en `.env` (plantilla en `.env.example`).
 
 - **Estándares obligatorios:** [`docs/ESTANDARES.md`](docs/ESTANDARES.md) — idioma híbrido (dominio en español, técnico en inglés), backend hexagonal + features, app por features, todo lo del servidor en Docker.

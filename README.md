@@ -529,7 +529,7 @@ El repositorio exige calidad automática antes de subir cambios (nunca saltarse 
 | Momento | Qué se ejecuta |
 |---|---|
 | `git commit` | `lint-staged` formatea/lintea archivos modificados (`ruff` / `dart format`) y `commitlint` valida el mensaje |
-| `git push` | `pnpm run check`: formato, lint, tipos (`mypy`, `flutter analyze --fatal-infos`) y pruebas con **cobertura ≥ 80 %** |
+| `git push` | `pnpm run check`: formato, lint, tipos (`mypy`, `flutter analyze --fatal-infos`, `tsc` en la web), pruebas con **cobertura ≥ 80 %** en backend y app, pruebas de la web y su compilación |
 | GitHub Actions | CI completa en PR, `develop` y `main`, incluyendo pruebas de migraciones Alembic sobre PostgreSQL |
 
 ```bash
