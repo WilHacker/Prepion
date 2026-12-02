@@ -51,6 +51,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // Actuar
+    // Los accesos de abajo quedan fuera de la pantalla de prueba: hay que bajar.
+    await tester.ensureVisible(find.text('Ver banco de preguntas'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ver banco de preguntas'));
     await tester.pumpAndSettle();
 
@@ -87,6 +90,8 @@ void main() {
     await tester.pumpAndSettle();
 
     // Actuar
+    await tester.ensureVisible(find.text('Mi progreso'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Mi progreso'));
     await tester.pumpAndSettle();
 

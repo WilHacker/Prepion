@@ -69,6 +69,7 @@ void main() {
     explicacion:
         'Una solución saturada no admite más soluto a esa temperatura.',
     fuente: 'Examen FCyT · Q10',
+    verificada: false,
   );
 
   testWidgets('muestra mensaje vacio cuando no hay preguntas en el tema', (

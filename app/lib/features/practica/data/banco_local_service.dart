@@ -85,6 +85,14 @@ class BancoLocalService {
     return true;
   }
 
+  /// Rutas de imagen de todas las preguntas guardadas (sirve para bajar las que falten).
+  Future<List<String>> rutasDeImagenes() async {
+    final filas = await (_baseDeDatos.select(
+      _baseDeDatos.preguntas,
+    )..where((p) => p.rutaImagen.isNotNull())).get();
+    return [for (final fila in filas) fila.rutaImagen!];
+  }
+
   Map<String, Object?> _decodificar(String texto) {
     try {
       final decodificado = jsonDecode(texto);
@@ -132,6 +140,7 @@ class BancoLocalService {
         explicacion: _texto(fila, 'explicacion'),
         rutaImagen: Value(_textoOpcional(fila, 'rutaImagen')),
         fuente: _texto(fila, 'fuente'),
+        verificada: Value(_booleanoOpcional(fila, 'verificada')),
       );
 
   String _texto(Map<String, Object?> fila, String campo) {
@@ -145,6 +154,13 @@ class BancoLocalService {
     if (valor == null) return null;
     if (valor is String) return valor;
     throw BancoInvalidoError('El campo "$campo" debe ser texto o nulo.');
+  }
+
+  bool _booleanoOpcional(Map<String, Object?> fila, String campo) {
+    final valor = fila[campo];
+    if (valor == null) return false; // bancos anteriores no traían la marca
+    if (valor is bool) return valor;
+    throw BancoInvalidoError('El campo "$campo" debe ser verdadero o falso.');
   }
 
   List<String> _opciones(Map<String, Object?> fila) {

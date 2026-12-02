@@ -19,6 +19,7 @@ Pregunta _pregunta({String? rutaImagen}) => Pregunta(
   explicacion: 'La homeostasis mantiene estable el medio interno.',
   rutaImagen: rutaImagen,
   fuente: 'Examen de ingreso FCyT · 2.ª opción · 2-2026 · B19 (serie 2)',
+  verificada: false,
 );
 
 Widget _pagina(List<Pregunta> preguntas) => ProviderScope(

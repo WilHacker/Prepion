@@ -112,4 +112,25 @@ void main() {
     );
     expect(find.text(_fuente), findsOneWidget);
   });
+
+  testWidgets('muestra la insignia Verificada solo cuando corresponde', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _envolver(
+        const TarjetaEnunciado(
+          enunciado: _enunciado,
+          fuente: _fuente,
+          verificada: true,
+        ),
+      ),
+    );
+    expect(find.byKey(const Key('insignia_verificada')), findsOneWidget);
+    expect(find.text('Verificada'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _envolver(const TarjetaEnunciado(enunciado: _enunciado, fuente: _fuente)),
+    );
+    expect(find.byKey(const Key('insignia_verificada')), findsNothing);
+  });
 }

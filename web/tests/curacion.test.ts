@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aEntrada, borradorInicial, problemaDe } from '../src/features/admin/logica/curacion.ts';
+import {
+  aEntrada,
+  borradorInicial,
+  problemaDe,
+  problemaDeImagen,
+} from '../src/features/admin/logica/curacion.ts';
 
 const extraida = {
   codigo: 'A1',
@@ -45,4 +50,17 @@ test('respeta el tema y la explicación escritos', () => {
 
   assert.equal(entrada.tema, 'Cinemática');
   assert.equal(entrada.explicacion, 'Porque');
+});
+
+test('sin tocar la imagen el campo no viaja; con nombre o null sí', () => {
+  assert.equal('rutaImagen' in aEntrada(extraida, 'x.pdf', marcado()), false);
+  assert.equal(aEntrada(extraida, 'x.pdf', marcado({ imagen: 'a_1.png' })).rutaImagen, 'a_1.png');
+  assert.equal(aEntrada(extraida, 'x.pdf', marcado({ imagen: null })).rutaImagen, null);
+});
+
+test('valida tipo y tamaño de la imagen como la API', () => {
+  assert.equal(problemaDeImagen({ type: 'image/webp', size: 1000 }), null);
+  assert.match(problemaDeImagen({ type: 'image/gif', size: 1000 })!, /PNG, JPEG o WebP/);
+  assert.match(problemaDeImagen({ type: 'image/png', size: 3 * 1024 * 1024 })!, /2 MB/);
+  assert.match(problemaDeImagen({ type: 'image/png', size: 0 })!, /2 MB/);
 });

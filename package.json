@@ -16,6 +16,7 @@
     "test:backend": "cd backend && uv run pytest",
     "test:app": "cd app && flutter test --coverage && node ../scripts/verificar-cobertura.mjs coverage/lcov.info 80",
     "check": "pnpm run lint && pnpm run test",
+    "revisor:asignar": "docker compose run --rm api uv run --no-sync python -m app.features.cuentas.infrastructure.cli asignar-rol",
     "admin:crear": "docker compose run --rm api uv run --no-sync python -m app.features.cuentas.infrastructure.cli crear-admin",
     "infra:prender": "node scripts/dev.mjs infra up",
     "infra:apagar": "node scripts/dev.mjs infra down",

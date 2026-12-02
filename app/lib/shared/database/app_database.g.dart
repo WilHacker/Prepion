@@ -679,6 +679,21 @@ class $PreguntasTable extends Preguntas
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _verificadaMeta = const VerificationMeta(
+    'verificada',
+  );
+  @override
+  late final GeneratedColumn<bool> verificada = GeneratedColumn<bool>(
+    'verificada',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("verificada" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -691,6 +706,7 @@ class $PreguntasTable extends Preguntas
     explicacion,
     rutaImagen,
     fuente,
+    verificada,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -772,6 +788,12 @@ class $PreguntasTable extends Preguntas
     } else if (isInserting) {
       context.missing(_fuenteMeta);
     }
+    if (data.containsKey('verificada')) {
+      context.handle(
+        _verificadaMeta,
+        verificada.isAcceptableOrUnknown(data['verificada']!, _verificadaMeta),
+      );
+    }
     return context;
   }
 
@@ -827,6 +849,10 @@ class $PreguntasTable extends Preguntas
         DriftSqlType.string,
         data['${effectivePrefix}fuente'],
       )!,
+      verificada: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}verificada'],
+      )!,
     );
   }
 
@@ -850,6 +876,7 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
   final String explicacion;
   final String? rutaImagen;
   final String fuente;
+  final bool verificada;
   const Pregunta({
     required this.id,
     required this.examenId,
@@ -861,6 +888,7 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
     required this.explicacion,
     this.rutaImagen,
     required this.fuente,
+    required this.verificada,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -883,6 +911,7 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
       map['ruta_imagen'] = Variable<String>(rutaImagen);
     }
     map['fuente'] = Variable<String>(fuente);
+    map['verificada'] = Variable<bool>(verificada);
     return map;
   }
 
@@ -902,6 +931,7 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
           ? const Value.absent()
           : Value(rutaImagen),
       fuente: Value(fuente),
+      verificada: Value(verificada),
     );
   }
 
@@ -921,6 +951,7 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
       explicacion: serializer.fromJson<String>(json['explicacion']),
       rutaImagen: serializer.fromJson<String?>(json['rutaImagen']),
       fuente: serializer.fromJson<String>(json['fuente']),
+      verificada: serializer.fromJson<bool>(json['verificada']),
     );
   }
   @override
@@ -937,6 +968,7 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
       'explicacion': serializer.toJson<String>(explicacion),
       'rutaImagen': serializer.toJson<String?>(rutaImagen),
       'fuente': serializer.toJson<String>(fuente),
+      'verificada': serializer.toJson<bool>(verificada),
     };
   }
 
@@ -951,6 +983,7 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
     String? explicacion,
     Value<String?> rutaImagen = const Value.absent(),
     String? fuente,
+    bool? verificada,
   }) => Pregunta(
     id: id ?? this.id,
     examenId: examenId ?? this.examenId,
@@ -962,6 +995,7 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
     explicacion: explicacion ?? this.explicacion,
     rutaImagen: rutaImagen.present ? rutaImagen.value : this.rutaImagen,
     fuente: fuente ?? this.fuente,
+    verificada: verificada ?? this.verificada,
   );
   Pregunta copyWithCompanion(PreguntasCompanion data) {
     return Pregunta(
@@ -979,6 +1013,9 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
           ? data.rutaImagen.value
           : this.rutaImagen,
       fuente: data.fuente.present ? data.fuente.value : this.fuente,
+      verificada: data.verificada.present
+          ? data.verificada.value
+          : this.verificada,
     );
   }
 
@@ -994,7 +1031,8 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
           ..write('respuesta: $respuesta, ')
           ..write('explicacion: $explicacion, ')
           ..write('rutaImagen: $rutaImagen, ')
-          ..write('fuente: $fuente')
+          ..write('fuente: $fuente, ')
+          ..write('verificada: $verificada')
           ..write(')'))
         .toString();
   }
@@ -1011,6 +1049,7 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
     explicacion,
     rutaImagen,
     fuente,
+    verificada,
   );
   @override
   bool operator ==(Object other) =>
@@ -1025,7 +1064,8 @@ class Pregunta extends DataClass implements Insertable<Pregunta> {
           other.respuesta == this.respuesta &&
           other.explicacion == this.explicacion &&
           other.rutaImagen == this.rutaImagen &&
-          other.fuente == this.fuente);
+          other.fuente == this.fuente &&
+          other.verificada == this.verificada);
 }
 
 class PreguntasCompanion extends UpdateCompanion<Pregunta> {
@@ -1039,6 +1079,7 @@ class PreguntasCompanion extends UpdateCompanion<Pregunta> {
   final Value<String> explicacion;
   final Value<String?> rutaImagen;
   final Value<String> fuente;
+  final Value<bool> verificada;
   final Value<int> rowid;
   const PreguntasCompanion({
     this.id = const Value.absent(),
@@ -1051,6 +1092,7 @@ class PreguntasCompanion extends UpdateCompanion<Pregunta> {
     this.explicacion = const Value.absent(),
     this.rutaImagen = const Value.absent(),
     this.fuente = const Value.absent(),
+    this.verificada = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   PreguntasCompanion.insert({
@@ -1064,6 +1106,7 @@ class PreguntasCompanion extends UpdateCompanion<Pregunta> {
     required String explicacion,
     this.rutaImagen = const Value.absent(),
     required String fuente,
+    this.verificada = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        examenId = Value(examenId),
@@ -1084,6 +1127,7 @@ class PreguntasCompanion extends UpdateCompanion<Pregunta> {
     Expression<String>? explicacion,
     Expression<String>? rutaImagen,
     Expression<String>? fuente,
+    Expression<bool>? verificada,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1097,6 +1141,7 @@ class PreguntasCompanion extends UpdateCompanion<Pregunta> {
       if (explicacion != null) 'explicacion': explicacion,
       if (rutaImagen != null) 'ruta_imagen': rutaImagen,
       if (fuente != null) 'fuente': fuente,
+      if (verificada != null) 'verificada': verificada,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1112,6 +1157,7 @@ class PreguntasCompanion extends UpdateCompanion<Pregunta> {
     Value<String>? explicacion,
     Value<String?>? rutaImagen,
     Value<String>? fuente,
+    Value<bool>? verificada,
     Value<int>? rowid,
   }) {
     return PreguntasCompanion(
@@ -1125,6 +1171,7 @@ class PreguntasCompanion extends UpdateCompanion<Pregunta> {
       explicacion: explicacion ?? this.explicacion,
       rutaImagen: rutaImagen ?? this.rutaImagen,
       fuente: fuente ?? this.fuente,
+      verificada: verificada ?? this.verificada,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1164,6 +1211,9 @@ class PreguntasCompanion extends UpdateCompanion<Pregunta> {
     if (fuente.present) {
       map['fuente'] = Variable<String>(fuente.value);
     }
+    if (verificada.present) {
+      map['verificada'] = Variable<bool>(verificada.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1183,6 +1233,7 @@ class PreguntasCompanion extends UpdateCompanion<Pregunta> {
           ..write('explicacion: $explicacion, ')
           ..write('rutaImagen: $rutaImagen, ')
           ..write('fuente: $fuente, ')
+          ..write('verificada: $verificada, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3262,6 +3313,747 @@ class ColaReportesCompanion extends UpdateCompanion<ColaReporteFila> {
   }
 }
 
+class $SimulacrosLocalesTable extends SimulacrosLocales
+    with TableInfo<$SimulacrosLocalesTable, SimulacroLocal> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SimulacrosLocalesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idSimulacroMeta = const VerificationMeta(
+    'idSimulacro',
+  );
+  @override
+  late final GeneratedColumn<String> idSimulacro = GeneratedColumn<String>(
+    'id_simulacro',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _modoMeta = const VerificationMeta('modo');
+  @override
+  late final GeneratedColumn<String> modo = GeneratedColumn<String>(
+    'modo',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _totalPreguntasMeta = const VerificationMeta(
+    'totalPreguntas',
+  );
+  @override
+  late final GeneratedColumn<int> totalPreguntas = GeneratedColumn<int>(
+    'total_preguntas',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _correctasMeta = const VerificationMeta(
+    'correctas',
+  );
+  @override
+  late final GeneratedColumn<int> correctas = GeneratedColumn<int>(
+    'correctas',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _puntajeMeta = const VerificationMeta(
+    'puntaje',
+  );
+  @override
+  late final GeneratedColumn<int> puntaje = GeneratedColumn<int>(
+    'puntaje',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _aprobadoMeta = const VerificationMeta(
+    'aprobado',
+  );
+  @override
+  late final GeneratedColumn<bool> aprobado = GeneratedColumn<bool>(
+    'aprobado',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("aprobado" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _tiempoMsMeta = const VerificationMeta(
+    'tiempoMs',
+  );
+  @override
+  late final GeneratedColumn<int> tiempoMs = GeneratedColumn<int>(
+    'tiempo_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _limiteMsMeta = const VerificationMeta(
+    'limiteMs',
+  );
+  @override
+  late final GeneratedColumn<int> limiteMs = GeneratedColumn<int>(
+    'limite_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entregaAutomaticaMeta = const VerificationMeta(
+    'entregaAutomatica',
+  );
+  @override
+  late final GeneratedColumn<bool> entregaAutomatica = GeneratedColumn<bool>(
+    'entrega_automatica',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("entrega_automatica" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _finalizadoEnMeta = const VerificationMeta(
+    'finalizadoEn',
+  );
+  @override
+  late final GeneratedColumn<DateTime> finalizadoEn = GeneratedColumn<DateTime>(
+    'finalizado_en',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _porMateriaMeta = const VerificationMeta(
+    'porMateria',
+  );
+  @override
+  late final GeneratedColumn<String> porMateria = GeneratedColumn<String>(
+    'por_materia',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sincronizadoMeta = const VerificationMeta(
+    'sincronizado',
+  );
+  @override
+  late final GeneratedColumn<bool> sincronizado = GeneratedColumn<bool>(
+    'sincronizado',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("sincronizado" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    idSimulacro,
+    modo,
+    totalPreguntas,
+    correctas,
+    puntaje,
+    aprobado,
+    tiempoMs,
+    limiteMs,
+    entregaAutomatica,
+    finalizadoEn,
+    porMateria,
+    sincronizado,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'simulacros_locales';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SimulacroLocal> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id_simulacro')) {
+      context.handle(
+        _idSimulacroMeta,
+        idSimulacro.isAcceptableOrUnknown(
+          data['id_simulacro']!,
+          _idSimulacroMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_idSimulacroMeta);
+    }
+    if (data.containsKey('modo')) {
+      context.handle(
+        _modoMeta,
+        modo.isAcceptableOrUnknown(data['modo']!, _modoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modoMeta);
+    }
+    if (data.containsKey('total_preguntas')) {
+      context.handle(
+        _totalPreguntasMeta,
+        totalPreguntas.isAcceptableOrUnknown(
+          data['total_preguntas']!,
+          _totalPreguntasMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_totalPreguntasMeta);
+    }
+    if (data.containsKey('correctas')) {
+      context.handle(
+        _correctasMeta,
+        correctas.isAcceptableOrUnknown(data['correctas']!, _correctasMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_correctasMeta);
+    }
+    if (data.containsKey('puntaje')) {
+      context.handle(
+        _puntajeMeta,
+        puntaje.isAcceptableOrUnknown(data['puntaje']!, _puntajeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_puntajeMeta);
+    }
+    if (data.containsKey('aprobado')) {
+      context.handle(
+        _aprobadoMeta,
+        aprobado.isAcceptableOrUnknown(data['aprobado']!, _aprobadoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_aprobadoMeta);
+    }
+    if (data.containsKey('tiempo_ms')) {
+      context.handle(
+        _tiempoMsMeta,
+        tiempoMs.isAcceptableOrUnknown(data['tiempo_ms']!, _tiempoMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tiempoMsMeta);
+    }
+    if (data.containsKey('limite_ms')) {
+      context.handle(
+        _limiteMsMeta,
+        limiteMs.isAcceptableOrUnknown(data['limite_ms']!, _limiteMsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_limiteMsMeta);
+    }
+    if (data.containsKey('entrega_automatica')) {
+      context.handle(
+        _entregaAutomaticaMeta,
+        entregaAutomatica.isAcceptableOrUnknown(
+          data['entrega_automatica']!,
+          _entregaAutomaticaMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_entregaAutomaticaMeta);
+    }
+    if (data.containsKey('finalizado_en')) {
+      context.handle(
+        _finalizadoEnMeta,
+        finalizadoEn.isAcceptableOrUnknown(
+          data['finalizado_en']!,
+          _finalizadoEnMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_finalizadoEnMeta);
+    }
+    if (data.containsKey('por_materia')) {
+      context.handle(
+        _porMateriaMeta,
+        porMateria.isAcceptableOrUnknown(data['por_materia']!, _porMateriaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_porMateriaMeta);
+    }
+    if (data.containsKey('sincronizado')) {
+      context.handle(
+        _sincronizadoMeta,
+        sincronizado.isAcceptableOrUnknown(
+          data['sincronizado']!,
+          _sincronizadoMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {idSimulacro};
+  @override
+  SimulacroLocal map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SimulacroLocal(
+      idSimulacro: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id_simulacro'],
+      )!,
+      modo: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}modo'],
+      )!,
+      totalPreguntas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_preguntas'],
+      )!,
+      correctas: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}correctas'],
+      )!,
+      puntaje: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}puntaje'],
+      )!,
+      aprobado: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}aprobado'],
+      )!,
+      tiempoMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tiempo_ms'],
+      )!,
+      limiteMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}limite_ms'],
+      )!,
+      entregaAutomatica: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}entrega_automatica'],
+      )!,
+      finalizadoEn: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}finalizado_en'],
+      )!,
+      porMateria: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}por_materia'],
+      )!,
+      sincronizado: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}sincronizado'],
+      )!,
+    );
+  }
+
+  @override
+  $SimulacrosLocalesTable createAlias(String alias) {
+    return $SimulacrosLocalesTable(attachedDatabase, alias);
+  }
+}
+
+class SimulacroLocal extends DataClass implements Insertable<SimulacroLocal> {
+  final String idSimulacro;
+  final String modo;
+  final int totalPreguntas;
+  final int correctas;
+  final int puntaje;
+  final bool aprobado;
+  final int tiempoMs;
+  final int limiteMs;
+  final bool entregaAutomatica;
+  final DateTime finalizadoEn;
+  final String porMateria;
+  final bool sincronizado;
+  const SimulacroLocal({
+    required this.idSimulacro,
+    required this.modo,
+    required this.totalPreguntas,
+    required this.correctas,
+    required this.puntaje,
+    required this.aprobado,
+    required this.tiempoMs,
+    required this.limiteMs,
+    required this.entregaAutomatica,
+    required this.finalizadoEn,
+    required this.porMateria,
+    required this.sincronizado,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id_simulacro'] = Variable<String>(idSimulacro);
+    map['modo'] = Variable<String>(modo);
+    map['total_preguntas'] = Variable<int>(totalPreguntas);
+    map['correctas'] = Variable<int>(correctas);
+    map['puntaje'] = Variable<int>(puntaje);
+    map['aprobado'] = Variable<bool>(aprobado);
+    map['tiempo_ms'] = Variable<int>(tiempoMs);
+    map['limite_ms'] = Variable<int>(limiteMs);
+    map['entrega_automatica'] = Variable<bool>(entregaAutomatica);
+    map['finalizado_en'] = Variable<DateTime>(finalizadoEn);
+    map['por_materia'] = Variable<String>(porMateria);
+    map['sincronizado'] = Variable<bool>(sincronizado);
+    return map;
+  }
+
+  SimulacrosLocalesCompanion toCompanion(bool nullToAbsent) {
+    return SimulacrosLocalesCompanion(
+      idSimulacro: Value(idSimulacro),
+      modo: Value(modo),
+      totalPreguntas: Value(totalPreguntas),
+      correctas: Value(correctas),
+      puntaje: Value(puntaje),
+      aprobado: Value(aprobado),
+      tiempoMs: Value(tiempoMs),
+      limiteMs: Value(limiteMs),
+      entregaAutomatica: Value(entregaAutomatica),
+      finalizadoEn: Value(finalizadoEn),
+      porMateria: Value(porMateria),
+      sincronizado: Value(sincronizado),
+    );
+  }
+
+  factory SimulacroLocal.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SimulacroLocal(
+      idSimulacro: serializer.fromJson<String>(json['idSimulacro']),
+      modo: serializer.fromJson<String>(json['modo']),
+      totalPreguntas: serializer.fromJson<int>(json['totalPreguntas']),
+      correctas: serializer.fromJson<int>(json['correctas']),
+      puntaje: serializer.fromJson<int>(json['puntaje']),
+      aprobado: serializer.fromJson<bool>(json['aprobado']),
+      tiempoMs: serializer.fromJson<int>(json['tiempoMs']),
+      limiteMs: serializer.fromJson<int>(json['limiteMs']),
+      entregaAutomatica: serializer.fromJson<bool>(json['entregaAutomatica']),
+      finalizadoEn: serializer.fromJson<DateTime>(json['finalizadoEn']),
+      porMateria: serializer.fromJson<String>(json['porMateria']),
+      sincronizado: serializer.fromJson<bool>(json['sincronizado']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'idSimulacro': serializer.toJson<String>(idSimulacro),
+      'modo': serializer.toJson<String>(modo),
+      'totalPreguntas': serializer.toJson<int>(totalPreguntas),
+      'correctas': serializer.toJson<int>(correctas),
+      'puntaje': serializer.toJson<int>(puntaje),
+      'aprobado': serializer.toJson<bool>(aprobado),
+      'tiempoMs': serializer.toJson<int>(tiempoMs),
+      'limiteMs': serializer.toJson<int>(limiteMs),
+      'entregaAutomatica': serializer.toJson<bool>(entregaAutomatica),
+      'finalizadoEn': serializer.toJson<DateTime>(finalizadoEn),
+      'porMateria': serializer.toJson<String>(porMateria),
+      'sincronizado': serializer.toJson<bool>(sincronizado),
+    };
+  }
+
+  SimulacroLocal copyWith({
+    String? idSimulacro,
+    String? modo,
+    int? totalPreguntas,
+    int? correctas,
+    int? puntaje,
+    bool? aprobado,
+    int? tiempoMs,
+    int? limiteMs,
+    bool? entregaAutomatica,
+    DateTime? finalizadoEn,
+    String? porMateria,
+    bool? sincronizado,
+  }) => SimulacroLocal(
+    idSimulacro: idSimulacro ?? this.idSimulacro,
+    modo: modo ?? this.modo,
+    totalPreguntas: totalPreguntas ?? this.totalPreguntas,
+    correctas: correctas ?? this.correctas,
+    puntaje: puntaje ?? this.puntaje,
+    aprobado: aprobado ?? this.aprobado,
+    tiempoMs: tiempoMs ?? this.tiempoMs,
+    limiteMs: limiteMs ?? this.limiteMs,
+    entregaAutomatica: entregaAutomatica ?? this.entregaAutomatica,
+    finalizadoEn: finalizadoEn ?? this.finalizadoEn,
+    porMateria: porMateria ?? this.porMateria,
+    sincronizado: sincronizado ?? this.sincronizado,
+  );
+  SimulacroLocal copyWithCompanion(SimulacrosLocalesCompanion data) {
+    return SimulacroLocal(
+      idSimulacro: data.idSimulacro.present
+          ? data.idSimulacro.value
+          : this.idSimulacro,
+      modo: data.modo.present ? data.modo.value : this.modo,
+      totalPreguntas: data.totalPreguntas.present
+          ? data.totalPreguntas.value
+          : this.totalPreguntas,
+      correctas: data.correctas.present ? data.correctas.value : this.correctas,
+      puntaje: data.puntaje.present ? data.puntaje.value : this.puntaje,
+      aprobado: data.aprobado.present ? data.aprobado.value : this.aprobado,
+      tiempoMs: data.tiempoMs.present ? data.tiempoMs.value : this.tiempoMs,
+      limiteMs: data.limiteMs.present ? data.limiteMs.value : this.limiteMs,
+      entregaAutomatica: data.entregaAutomatica.present
+          ? data.entregaAutomatica.value
+          : this.entregaAutomatica,
+      finalizadoEn: data.finalizadoEn.present
+          ? data.finalizadoEn.value
+          : this.finalizadoEn,
+      porMateria: data.porMateria.present
+          ? data.porMateria.value
+          : this.porMateria,
+      sincronizado: data.sincronizado.present
+          ? data.sincronizado.value
+          : this.sincronizado,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SimulacroLocal(')
+          ..write('idSimulacro: $idSimulacro, ')
+          ..write('modo: $modo, ')
+          ..write('totalPreguntas: $totalPreguntas, ')
+          ..write('correctas: $correctas, ')
+          ..write('puntaje: $puntaje, ')
+          ..write('aprobado: $aprobado, ')
+          ..write('tiempoMs: $tiempoMs, ')
+          ..write('limiteMs: $limiteMs, ')
+          ..write('entregaAutomatica: $entregaAutomatica, ')
+          ..write('finalizadoEn: $finalizadoEn, ')
+          ..write('porMateria: $porMateria, ')
+          ..write('sincronizado: $sincronizado')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    idSimulacro,
+    modo,
+    totalPreguntas,
+    correctas,
+    puntaje,
+    aprobado,
+    tiempoMs,
+    limiteMs,
+    entregaAutomatica,
+    finalizadoEn,
+    porMateria,
+    sincronizado,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SimulacroLocal &&
+          other.idSimulacro == this.idSimulacro &&
+          other.modo == this.modo &&
+          other.totalPreguntas == this.totalPreguntas &&
+          other.correctas == this.correctas &&
+          other.puntaje == this.puntaje &&
+          other.aprobado == this.aprobado &&
+          other.tiempoMs == this.tiempoMs &&
+          other.limiteMs == this.limiteMs &&
+          other.entregaAutomatica == this.entregaAutomatica &&
+          other.finalizadoEn == this.finalizadoEn &&
+          other.porMateria == this.porMateria &&
+          other.sincronizado == this.sincronizado);
+}
+
+class SimulacrosLocalesCompanion extends UpdateCompanion<SimulacroLocal> {
+  final Value<String> idSimulacro;
+  final Value<String> modo;
+  final Value<int> totalPreguntas;
+  final Value<int> correctas;
+  final Value<int> puntaje;
+  final Value<bool> aprobado;
+  final Value<int> tiempoMs;
+  final Value<int> limiteMs;
+  final Value<bool> entregaAutomatica;
+  final Value<DateTime> finalizadoEn;
+  final Value<String> porMateria;
+  final Value<bool> sincronizado;
+  final Value<int> rowid;
+  const SimulacrosLocalesCompanion({
+    this.idSimulacro = const Value.absent(),
+    this.modo = const Value.absent(),
+    this.totalPreguntas = const Value.absent(),
+    this.correctas = const Value.absent(),
+    this.puntaje = const Value.absent(),
+    this.aprobado = const Value.absent(),
+    this.tiempoMs = const Value.absent(),
+    this.limiteMs = const Value.absent(),
+    this.entregaAutomatica = const Value.absent(),
+    this.finalizadoEn = const Value.absent(),
+    this.porMateria = const Value.absent(),
+    this.sincronizado = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SimulacrosLocalesCompanion.insert({
+    required String idSimulacro,
+    required String modo,
+    required int totalPreguntas,
+    required int correctas,
+    required int puntaje,
+    required bool aprobado,
+    required int tiempoMs,
+    required int limiteMs,
+    required bool entregaAutomatica,
+    required DateTime finalizadoEn,
+    required String porMateria,
+    this.sincronizado = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : idSimulacro = Value(idSimulacro),
+       modo = Value(modo),
+       totalPreguntas = Value(totalPreguntas),
+       correctas = Value(correctas),
+       puntaje = Value(puntaje),
+       aprobado = Value(aprobado),
+       tiempoMs = Value(tiempoMs),
+       limiteMs = Value(limiteMs),
+       entregaAutomatica = Value(entregaAutomatica),
+       finalizadoEn = Value(finalizadoEn),
+       porMateria = Value(porMateria);
+  static Insertable<SimulacroLocal> custom({
+    Expression<String>? idSimulacro,
+    Expression<String>? modo,
+    Expression<int>? totalPreguntas,
+    Expression<int>? correctas,
+    Expression<int>? puntaje,
+    Expression<bool>? aprobado,
+    Expression<int>? tiempoMs,
+    Expression<int>? limiteMs,
+    Expression<bool>? entregaAutomatica,
+    Expression<DateTime>? finalizadoEn,
+    Expression<String>? porMateria,
+    Expression<bool>? sincronizado,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (idSimulacro != null) 'id_simulacro': idSimulacro,
+      if (modo != null) 'modo': modo,
+      if (totalPreguntas != null) 'total_preguntas': totalPreguntas,
+      if (correctas != null) 'correctas': correctas,
+      if (puntaje != null) 'puntaje': puntaje,
+      if (aprobado != null) 'aprobado': aprobado,
+      if (tiempoMs != null) 'tiempo_ms': tiempoMs,
+      if (limiteMs != null) 'limite_ms': limiteMs,
+      if (entregaAutomatica != null) 'entrega_automatica': entregaAutomatica,
+      if (finalizadoEn != null) 'finalizado_en': finalizadoEn,
+      if (porMateria != null) 'por_materia': porMateria,
+      if (sincronizado != null) 'sincronizado': sincronizado,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SimulacrosLocalesCompanion copyWith({
+    Value<String>? idSimulacro,
+    Value<String>? modo,
+    Value<int>? totalPreguntas,
+    Value<int>? correctas,
+    Value<int>? puntaje,
+    Value<bool>? aprobado,
+    Value<int>? tiempoMs,
+    Value<int>? limiteMs,
+    Value<bool>? entregaAutomatica,
+    Value<DateTime>? finalizadoEn,
+    Value<String>? porMateria,
+    Value<bool>? sincronizado,
+    Value<int>? rowid,
+  }) {
+    return SimulacrosLocalesCompanion(
+      idSimulacro: idSimulacro ?? this.idSimulacro,
+      modo: modo ?? this.modo,
+      totalPreguntas: totalPreguntas ?? this.totalPreguntas,
+      correctas: correctas ?? this.correctas,
+      puntaje: puntaje ?? this.puntaje,
+      aprobado: aprobado ?? this.aprobado,
+      tiempoMs: tiempoMs ?? this.tiempoMs,
+      limiteMs: limiteMs ?? this.limiteMs,
+      entregaAutomatica: entregaAutomatica ?? this.entregaAutomatica,
+      finalizadoEn: finalizadoEn ?? this.finalizadoEn,
+      porMateria: porMateria ?? this.porMateria,
+      sincronizado: sincronizado ?? this.sincronizado,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (idSimulacro.present) {
+      map['id_simulacro'] = Variable<String>(idSimulacro.value);
+    }
+    if (modo.present) {
+      map['modo'] = Variable<String>(modo.value);
+    }
+    if (totalPreguntas.present) {
+      map['total_preguntas'] = Variable<int>(totalPreguntas.value);
+    }
+    if (correctas.present) {
+      map['correctas'] = Variable<int>(correctas.value);
+    }
+    if (puntaje.present) {
+      map['puntaje'] = Variable<int>(puntaje.value);
+    }
+    if (aprobado.present) {
+      map['aprobado'] = Variable<bool>(aprobado.value);
+    }
+    if (tiempoMs.present) {
+      map['tiempo_ms'] = Variable<int>(tiempoMs.value);
+    }
+    if (limiteMs.present) {
+      map['limite_ms'] = Variable<int>(limiteMs.value);
+    }
+    if (entregaAutomatica.present) {
+      map['entrega_automatica'] = Variable<bool>(entregaAutomatica.value);
+    }
+    if (finalizadoEn.present) {
+      map['finalizado_en'] = Variable<DateTime>(finalizadoEn.value);
+    }
+    if (porMateria.present) {
+      map['por_materia'] = Variable<String>(porMateria.value);
+    }
+    if (sincronizado.present) {
+      map['sincronizado'] = Variable<bool>(sincronizado.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SimulacrosLocalesCompanion(')
+          ..write('idSimulacro: $idSimulacro, ')
+          ..write('modo: $modo, ')
+          ..write('totalPreguntas: $totalPreguntas, ')
+          ..write('correctas: $correctas, ')
+          ..write('puntaje: $puntaje, ')
+          ..write('aprobado: $aprobado, ')
+          ..write('tiempoMs: $tiempoMs, ')
+          ..write('limiteMs: $limiteMs, ')
+          ..write('entregaAutomatica: $entregaAutomatica, ')
+          ..write('finalizadoEn: $finalizadoEn, ')
+          ..write('porMateria: $porMateria, ')
+          ..write('sincronizado: $sincronizado, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3274,6 +4066,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ColaSincronizacionTable colaSincronizacion =
       $ColaSincronizacionTable(this);
   late final $ColaReportesTable colaReportes = $ColaReportesTable(this);
+  late final $SimulacrosLocalesTable simulacrosLocales =
+      $SimulacrosLocalesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3286,6 +4080,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     respuestasLocales,
     colaSincronizacion,
     colaReportes,
+    simulacrosLocales,
   ];
 }
 
@@ -3837,6 +4632,7 @@ typedef $$PreguntasTableCreateCompanionBuilder = PreguntasCompanion Function({
   required String explicacion,
   Value<String?> rutaImagen,
   required String fuente,
+  Value<bool> verificada,
   Value<int> rowid,
 });
 typedef $$PreguntasTableUpdateCompanionBuilder = PreguntasCompanion Function({
@@ -3850,6 +4646,7 @@ typedef $$PreguntasTableUpdateCompanionBuilder = PreguntasCompanion Function({
   Value<String> explicacion,
   Value<String?> rutaImagen,
   Value<String> fuente,
+  Value<bool> verificada,
   Value<int> rowid,
 });
 
@@ -4002,6 +4799,11 @@ class $$PreguntasTableFilterComposer
 
   ColumnFilters<String> get fuente => $composableBuilder(
     column: $table.fuente,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get verificada => $composableBuilder(
+    column: $table.verificada,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4176,6 +4978,11 @@ class $$PreguntasTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get verificada => $composableBuilder(
+    column: $table.verificada,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ExamenesTableOrderingComposer get examenId {
     final $$ExamenesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -4259,6 +5066,11 @@ class $$PreguntasTableAnnotationComposer
 
   GeneratedColumn<String> get fuente =>
       $composableBuilder(column: $table.fuente, builder: (column) => column);
+
+  GeneratedColumn<bool> get verificada => $composableBuilder(
+    column: $table.verificada,
+    builder: (column) => column,
+  );
 
   $$ExamenesTableAnnotationComposer get examenId {
     final $$ExamenesTableAnnotationComposer composer = $composerBuilder(
@@ -4428,6 +5240,7 @@ class $$PreguntasTableTableManager
                 Value<String> explicacion = const Value.absent(),
                 Value<String?> rutaImagen = const Value.absent(),
                 Value<String> fuente = const Value.absent(),
+                Value<bool> verificada = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PreguntasCompanion(
                 id: id,
@@ -4440,6 +5253,7 @@ class $$PreguntasTableTableManager
                 explicacion: explicacion,
                 rutaImagen: rutaImagen,
                 fuente: fuente,
+                verificada: verificada,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4454,6 +5268,7 @@ class $$PreguntasTableTableManager
                 required String explicacion,
                 Value<String?> rutaImagen = const Value.absent(),
                 required String fuente,
+                Value<bool> verificada = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => PreguntasCompanion.insert(
                 id: id,
@@ -4466,6 +5281,7 @@ class $$PreguntasTableTableManager
                 explicacion: explicacion,
                 rutaImagen: rutaImagen,
                 fuente: fuente,
+                verificada: verificada,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6037,6 +6853,369 @@ typedef $$ColaReportesTableProcessedTableManager =
       ColaReporteFila,
       PrefetchHooks Function()
     >;
+typedef $$SimulacrosLocalesTableCreateCompanionBuilder =
+    SimulacrosLocalesCompanion Function({
+      required String idSimulacro,
+      required String modo,
+      required int totalPreguntas,
+      required int correctas,
+      required int puntaje,
+      required bool aprobado,
+      required int tiempoMs,
+      required int limiteMs,
+      required bool entregaAutomatica,
+      required DateTime finalizadoEn,
+      required String porMateria,
+      Value<bool> sincronizado,
+      Value<int> rowid,
+    });
+typedef $$SimulacrosLocalesTableUpdateCompanionBuilder =
+    SimulacrosLocalesCompanion Function({
+      Value<String> idSimulacro,
+      Value<String> modo,
+      Value<int> totalPreguntas,
+      Value<int> correctas,
+      Value<int> puntaje,
+      Value<bool> aprobado,
+      Value<int> tiempoMs,
+      Value<int> limiteMs,
+      Value<bool> entregaAutomatica,
+      Value<DateTime> finalizadoEn,
+      Value<String> porMateria,
+      Value<bool> sincronizado,
+      Value<int> rowid,
+    });
+
+class $$SimulacrosLocalesTableFilterComposer
+    extends Composer<_$AppDatabase, $SimulacrosLocalesTable> {
+  $$SimulacrosLocalesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get idSimulacro => $composableBuilder(
+    column: $table.idSimulacro,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get modo => $composableBuilder(
+    column: $table.modo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalPreguntas => $composableBuilder(
+    column: $table.totalPreguntas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get correctas => $composableBuilder(
+    column: $table.correctas,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get puntaje => $composableBuilder(
+    column: $table.puntaje,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get aprobado => $composableBuilder(
+    column: $table.aprobado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tiempoMs => $composableBuilder(
+    column: $table.tiempoMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get limiteMs => $composableBuilder(
+    column: $table.limiteMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get entregaAutomatica => $composableBuilder(
+    column: $table.entregaAutomatica,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get finalizadoEn => $composableBuilder(
+    column: $table.finalizadoEn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get porMateria => $composableBuilder(
+    column: $table.porMateria,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get sincronizado => $composableBuilder(
+    column: $table.sincronizado,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SimulacrosLocalesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SimulacrosLocalesTable> {
+  $$SimulacrosLocalesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get idSimulacro => $composableBuilder(
+    column: $table.idSimulacro,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get modo => $composableBuilder(
+    column: $table.modo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalPreguntas => $composableBuilder(
+    column: $table.totalPreguntas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get correctas => $composableBuilder(
+    column: $table.correctas,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get puntaje => $composableBuilder(
+    column: $table.puntaje,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get aprobado => $composableBuilder(
+    column: $table.aprobado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tiempoMs => $composableBuilder(
+    column: $table.tiempoMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get limiteMs => $composableBuilder(
+    column: $table.limiteMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get entregaAutomatica => $composableBuilder(
+    column: $table.entregaAutomatica,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get finalizadoEn => $composableBuilder(
+    column: $table.finalizadoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get porMateria => $composableBuilder(
+    column: $table.porMateria,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get sincronizado => $composableBuilder(
+    column: $table.sincronizado,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SimulacrosLocalesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SimulacrosLocalesTable> {
+  $$SimulacrosLocalesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get idSimulacro => $composableBuilder(
+    column: $table.idSimulacro,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get modo =>
+      $composableBuilder(column: $table.modo, builder: (column) => column);
+
+  GeneratedColumn<int> get totalPreguntas => $composableBuilder(
+    column: $table.totalPreguntas,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get correctas =>
+      $composableBuilder(column: $table.correctas, builder: (column) => column);
+
+  GeneratedColumn<int> get puntaje =>
+      $composableBuilder(column: $table.puntaje, builder: (column) => column);
+
+  GeneratedColumn<bool> get aprobado =>
+      $composableBuilder(column: $table.aprobado, builder: (column) => column);
+
+  GeneratedColumn<int> get tiempoMs =>
+      $composableBuilder(column: $table.tiempoMs, builder: (column) => column);
+
+  GeneratedColumn<int> get limiteMs =>
+      $composableBuilder(column: $table.limiteMs, builder: (column) => column);
+
+  GeneratedColumn<bool> get entregaAutomatica => $composableBuilder(
+    column: $table.entregaAutomatica,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get finalizadoEn => $composableBuilder(
+    column: $table.finalizadoEn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get porMateria => $composableBuilder(
+    column: $table.porMateria,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get sincronizado => $composableBuilder(
+    column: $table.sincronizado,
+    builder: (column) => column,
+  );
+}
+
+class $$SimulacrosLocalesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SimulacrosLocalesTable,
+          SimulacroLocal,
+          $$SimulacrosLocalesTableFilterComposer,
+          $$SimulacrosLocalesTableOrderingComposer,
+          $$SimulacrosLocalesTableAnnotationComposer,
+          $$SimulacrosLocalesTableCreateCompanionBuilder,
+          $$SimulacrosLocalesTableUpdateCompanionBuilder,
+          (
+            SimulacroLocal,
+            BaseReferences<
+              _$AppDatabase,
+              $SimulacrosLocalesTable,
+              SimulacroLocal
+            >,
+          ),
+          SimulacroLocal,
+          PrefetchHooks Function()
+        > {
+  $$SimulacrosLocalesTableTableManager(
+    _$AppDatabase db,
+    $SimulacrosLocalesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SimulacrosLocalesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SimulacrosLocalesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SimulacrosLocalesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> idSimulacro = const Value.absent(),
+                Value<String> modo = const Value.absent(),
+                Value<int> totalPreguntas = const Value.absent(),
+                Value<int> correctas = const Value.absent(),
+                Value<int> puntaje = const Value.absent(),
+                Value<bool> aprobado = const Value.absent(),
+                Value<int> tiempoMs = const Value.absent(),
+                Value<int> limiteMs = const Value.absent(),
+                Value<bool> entregaAutomatica = const Value.absent(),
+                Value<DateTime> finalizadoEn = const Value.absent(),
+                Value<String> porMateria = const Value.absent(),
+                Value<bool> sincronizado = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SimulacrosLocalesCompanion(
+                idSimulacro: idSimulacro,
+                modo: modo,
+                totalPreguntas: totalPreguntas,
+                correctas: correctas,
+                puntaje: puntaje,
+                aprobado: aprobado,
+                tiempoMs: tiempoMs,
+                limiteMs: limiteMs,
+                entregaAutomatica: entregaAutomatica,
+                finalizadoEn: finalizadoEn,
+                porMateria: porMateria,
+                sincronizado: sincronizado,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String idSimulacro,
+                required String modo,
+                required int totalPreguntas,
+                required int correctas,
+                required int puntaje,
+                required bool aprobado,
+                required int tiempoMs,
+                required int limiteMs,
+                required bool entregaAutomatica,
+                required DateTime finalizadoEn,
+                required String porMateria,
+                Value<bool> sincronizado = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SimulacrosLocalesCompanion.insert(
+                idSimulacro: idSimulacro,
+                modo: modo,
+                totalPreguntas: totalPreguntas,
+                correctas: correctas,
+                puntaje: puntaje,
+                aprobado: aprobado,
+                tiempoMs: tiempoMs,
+                limiteMs: limiteMs,
+                entregaAutomatica: entregaAutomatica,
+                finalizadoEn: finalizadoEn,
+                porMateria: porMateria,
+                sincronizado: sincronizado,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SimulacrosLocalesTable, SimulacroLocal>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SimulacrosLocalesTable,
+                    SimulacroLocal
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SimulacrosLocalesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SimulacrosLocalesTable,
+      SimulacroLocal,
+      $$SimulacrosLocalesTableFilterComposer,
+      $$SimulacrosLocalesTableOrderingComposer,
+      $$SimulacrosLocalesTableAnnotationComposer,
+      $$SimulacrosLocalesTableCreateCompanionBuilder,
+      $$SimulacrosLocalesTableUpdateCompanionBuilder,
+      (
+        SimulacroLocal,
+        BaseReferences<_$AppDatabase, $SimulacrosLocalesTable, SimulacroLocal>,
+      ),
+      SimulacroLocal,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6055,4 +7234,6 @@ class $AppDatabaseManager {
       $$ColaSincronizacionTableTableManager(_db, _db.colaSincronizacion);
   $$ColaReportesTableTableManager get colaReportes =>
       $$ColaReportesTableTableManager(_db, _db.colaReportes);
+  $$SimulacrosLocalesTableTableManager get simulacrosLocales =>
+      $$SimulacrosLocalesTableTableManager(_db, _db.simulacrosLocales);
 }

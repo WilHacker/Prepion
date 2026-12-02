@@ -33,6 +33,26 @@ cp .env.example .env
 
 **Catálogo y curación** (`/admin/examenes`): descarga exámenes uno por uno (con avance y cancelación) y cura cada PDF viéndolo al lado. Solo se publican las preguntas con respuesta marcada; ninguna viene marcada. El borrador se guarda en la pestaña hasta publicarlo.
 
+**Imágenes:** cada pregunta permite subir, previsualizar, reemplazar o quitar su imagen (PNG, JPEG o WebP, máx. 2 MB). Se guardan en `data/imagenes_preguntas/` (carpeta local; en Docker, el volumen `./data`) y la API las sirve en `GET /api/preguntas/imagenes/{nombre}`; la app las baja al sincronizar el banco, así que no hace falta recompilar el APK.
+
+## Guía de uso
+
+`/guia` explica cómo instalar el APK, cómo estudiar 15 minutos al día, cómo funciona sin internet y responde las preguntas frecuentes. Está enlazada desde el encabezado y el pie de la portada. El texto vive en `src/features/guia/logica/contenido.ts` (con pruebas) y repite lo que dice la guía de la app.
+
+## Mini-simulacro público
+
+`/demo` (con botón en la portada) deja a cualquier visitante responder 5 preguntas reales sin cuenta, ver su nota sobre 100 (aprobado desde 51), leer la explicación de cada una y llegar a la descarga de la app. Las preguntas vienen de `GET /api/publico/demo-simulacro`, una por materia cuando se puede. Solo salen preguntas cuya figura el servidor puede mostrar: las figuras empaquetadas en el APK (`assets/...`) no existen en la web.
+
+## Reportes y doble revisión
+
+`/admin/reportes` lista lo que reportan los estudiantes (pendientes, resueltos, descartados): se abre la pregunta, se corrige en el acto (publica una versión nueva del banco) y se cierra el reporte con una nota. `/admin/revisiones` muestra las preguntas sin verificar: una pregunta queda **verificada** cuando **dos personas distintas** la aprueban, y si luego se corrige, las aprobaciones se anulan.
+
+Estas dos secciones las pueden usar los **administradores** y los **revisores**; el resto del panel es solo de administradores. Para dar el rol a una cuenta ya registrada: `pnpm run revisor:asignar correo@ejemplo.com revisor` (con `usuario` se lo quita).
+
+## Ranking público
+
+`/ranking` muestra el Top 10 (semanal o general) desde `GET /api/ranking`: solo alias y cifras, sin correos ni identificadores. Es una ruta pública y no necesita sesión.
+
 ## Comandos
 
 Desde la raíz del monorepo:
@@ -55,7 +75,7 @@ web/
 ├── src/
 │   ├── app/
 │   │   ├── providers.tsx        QueryClientProvider + RouterProvider
-│   │   └── router.tsx           Rutas (/, /admin/login, /admin, /admin/examenes, curación y 404)
+│   │   └── router.tsx           Rutas (/, /guia, /demo, /ranking, /admin/login, /admin, /admin/examenes, curación y 404)
 │   ├── features/
 │   │   ├── admin/               api/ · logica/ (con pruebas) · components/ · pages/ (login, resumen, catálogo, curación)
 │   │   └── landing/pages/       api/ · components/ · pages/LandingPage.tsx

@@ -4,7 +4,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { mensajeDeError } from '../../../shared/api/mensajeDeError';
 import { guardarToken } from '../../../shared/auth/sesion';
 import { useToken } from '../../../shared/auth/useToken';
-import { esAdmin, iniciarSesion } from '../api/adminApi';
+import { iniciarSesion, puedeRevisar } from '../api/adminApi';
 
 const CAMPO =
   'mt-1.5 w-full rounded-xl border border-white/10 bg-canvas px-4 py-3 text-ink focus:border-sky';
@@ -14,7 +14,7 @@ export function LoginPage() {
   const acceso = useMutation({
     mutationFn: async (datos: { correo: string; contrasena: string }) => {
       const sesion = await iniciarSesion(datos.correo, datos.contrasena);
-      if (!esAdmin(sesion.cuenta)) return false;
+      if (!puedeRevisar(sesion.cuenta)) return false;
       guardarToken(sesion.token);
       return true;
     },
@@ -33,7 +33,7 @@ export function LoginPage() {
 
   const error = acceso.isError
     ? mensajeDeError(acceso.error)
-    : acceso.data === false && 'Esta sección es solo para administradores.';
+    : acceso.data === false && 'Esta sección es solo para administradores y revisores.';
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-canvas px-4 text-ink">

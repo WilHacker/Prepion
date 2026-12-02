@@ -6,6 +6,7 @@ import 'package:prepion/features/configuracion/presentation/pages/configuracion_
 import 'package:prepion/features/configuracion/presentation/providers/preferencias_provider.dart';
 import 'package:prepion/features/cuentas/presentation/pages/acceso_page.dart';
 import 'package:prepion/features/cuentas/presentation/pages/admin_page.dart';
+import 'package:prepion/features/inicio/presentation/pages/guia_uso_page.dart';
 import 'package:prepion/features/inicio/presentation/pages/inicio_page.dart';
 import 'package:prepion/features/inicio/presentation/pages/onboarding_page.dart';
 import 'package:prepion/features/practica/presentation/pages/catalogo_materias_page.dart';
@@ -14,6 +15,11 @@ import 'package:prepion/features/practica/presentation/pages/practica_page.dart'
 import 'package:prepion/features/practica/presentation/pages/temas_por_materia_page.dart';
 import 'package:prepion/features/practica/presentation/pages/vista_previa_banco_page.dart';
 import 'package:prepion/features/progreso/presentation/pages/progreso_page.dart';
+import 'package:prepion/features/ranking/presentation/pages/ranking_page.dart';
+import 'package:prepion/features/reportes/presentation/pages/mis_reportes_page.dart';
+import 'package:prepion/features/simulacro/domain/simulacro.dart';
+import 'package:prepion/features/simulacro/presentation/pages/simulacro_inicio_page.dart';
+import 'package:prepion/features/simulacro/presentation/pages/simulacro_page.dart';
 
 class PuertaEntradaPage extends ConsumerWidget {
   const PuertaEntradaPage({super.key});
@@ -27,7 +33,10 @@ class PuertaEntradaPage extends ConsumerWidget {
       error: (_, _) => const OnboardingPage(),
       data: (preferencias) {
         if (preferencias != null && preferencias.onboardingCompletado) {
-          return const InicioPage();
+          // La guía se muestra sola una vez; después, solo si la piden.
+          return preferencias.guiaVista
+              ? const InicioPage()
+              : const GuiaUsoPage(primeraVez: true);
         }
         return const OnboardingPage();
       },
@@ -48,9 +57,14 @@ GoRouter crearRouter({String initialLocation = '/'}) {
         builder: (context, state) => const OnboardingPage(),
       ),
       GoRoute(path: '/inicio', builder: (context, state) => const InicioPage()),
+      GoRoute(path: '/guia', builder: (context, state) => const GuiaUsoPage()),
       GoRoute(
         path: '/ajustes',
         builder: (context, state) => const ConfiguracionPage(),
+      ),
+      GoRoute(
+        path: '/ajustes/reportes',
+        builder: (context, state) => const MisReportesPage(),
       ),
       GoRoute(
         path: '/iniciar-sesion',
@@ -72,6 +86,22 @@ GoRouter crearRouter({String initialLocation = '/'}) {
       GoRoute(
         path: '/progreso',
         builder: (context, state) => const ProgresoPage(),
+      ),
+      GoRoute(
+        path: '/simulacro',
+        builder: (context, state) => const SimulacroInicioPage(),
+      ),
+      GoRoute(
+        path: '/simulacro/examen/:modo',
+        builder: (context, state) => SimulacroPage(
+          modo:
+              ModoSimulacro.desde(state.pathParameters['modo']) ??
+              ModoSimulacro.completo,
+        ),
+      ),
+      GoRoute(
+        path: '/ranking',
+        builder: (context, state) => const RankingPage(),
       ),
       GoRoute(
         path: '/materias',

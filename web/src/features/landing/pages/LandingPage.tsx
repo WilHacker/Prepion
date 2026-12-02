@@ -61,6 +61,18 @@ export function LandingPage() {
             <a href="#guia" className="text-sm font-medium text-[#A3B1C6] transition-colors hover:text-[#FFF275]">
               Guía rápida
             </a>
+            <Link
+              to="/guia"
+              className="text-sm font-medium text-[#A3B1C6] transition-colors hover:text-[#FFF275]"
+            >
+              Guía completa
+            </Link>
+            <Link
+              to="/ranking"
+              className="text-sm font-medium text-[#A3B1C6] transition-colors hover:text-[#FFF275]"
+            >
+              Ranking
+            </Link>
             <a
               href="#descarga"
               className="text-sm font-medium text-[#A3B1C6] transition-colors hover:text-[#FFF275]"
@@ -93,6 +105,12 @@ export function LandingPage() {
               >
                 Descargar la app
               </a>
+              <Link
+                to="/demo"
+                className="rounded-xl border-[1.5px] border-[#F9C80E] px-6 py-3.5 text-[15px] font-semibold text-[#F9C80E] transition-colors hover:border-[#FFF275] hover:text-[#FFF275]"
+              >
+                Probar mini-simulacro de 5 preguntas
+              </Link>
               <a
                 href="#modelo"
                 className="rounded-xl border-[1.5px] border-[#2D9CDB] px-6 py-3.5 text-[15px] font-semibold text-[#2D9CDB] transition-colors hover:border-[#FFF275] hover:text-[#FFF275]"
@@ -150,6 +168,12 @@ export function LandingPage() {
               Prepion · Equipo GrandTheftCode (Abstracthon 2026)
             </span>
           </div>
+          <Link
+            to="/guia"
+            className="py-2 text-sm font-medium text-[#2D9CDB] hover:text-[#FFF275] hover:underline"
+          >
+            Guía de uso
+          </Link>
           <Link
             to="/admin"
             className="text-sm font-medium text-[#2D9CDB] hover:text-[#FFF275] hover:underline"

@@ -37,15 +37,27 @@ class InicioPage extends ConsumerWidget {
           children: <Widget>[
             const LogoPrepion(),
             const SizedBox(width: 10),
-            Text(
-              'Prepion',
-              style: tipografia.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
+            // Con la letra del sistema grande el nombre se recorta, no se desborda.
+            Flexible(
+              child: Text(
+                'Prepion',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: tipografia.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
         ),
         actions: <Widget>[
+          _BotonBarra(
+            key: const Key('boton_ayuda'),
+            tooltip: 'Cómo funciona',
+            icono: Icons.help_outline_rounded,
+            onPressed: () => context.push('/guia'),
+          ),
+          const SizedBox(width: 4),
           _BotonBarra(
             key: const Key('boton_cambiar_tema'),
             tooltip: 'Cambiar tema',
@@ -55,16 +67,16 @@ class InicioPage extends ConsumerWidget {
             onPressed: () => ref.read(modoTemaProvider.notifier).state =
                 esOscuro ? ThemeMode.light : ThemeMode.dark,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
           const BotonCuenta(),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
           _BotonBarra(
             key: const Key('boton_ir_ajustes'),
             tooltip: 'Ajustes',
             icono: Icons.settings_rounded,
             onPressed: () => context.push('/ajustes'),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
         ],
       ),
       body: SafeArea(
@@ -95,6 +107,28 @@ class InicioPage extends ConsumerWidget {
               ),
               icon: const Icon(Icons.category_rounded),
               label: const Text('Práctica libre por materia'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('boton_simulacro'),
+              onPressed: () => context.push('/simulacro'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: context.tokens.dorado,
+                side: BorderSide(color: context.tokens.dorado, width: 1.5),
+              ),
+              icon: const Icon(Icons.timer_rounded),
+              label: const Text('Simulacro FCyT'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('boton_ranking'),
+              onPressed: () => context.push('/ranking'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: context.tokens.azul,
+                side: BorderSide(color: context.tokens.azul, width: 1.5),
+              ),
+              icon: const Icon(Icons.emoji_events_rounded),
+              label: const Text('Ranking de postulantes'),
             ),
             const SizedBox(height: 20),
             IntrinsicHeight(

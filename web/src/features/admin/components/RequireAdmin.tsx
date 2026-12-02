@@ -4,10 +4,17 @@ import { Navigate, Outlet } from 'react-router-dom';
 import { mensajeDeError } from '../../../shared/api/mensajeDeError';
 import { guardarToken } from '../../../shared/auth/sesion';
 import { useToken } from '../../../shared/auth/useToken';
-import { esAdmin, obtenerCuenta } from '../api/adminApi';
+import { esAdmin, obtenerCuenta, puedeRevisar, type Cuenta } from '../api/adminApi';
 
-/** Deja pasar solo si la API confirma que el token es de un administrador. */
-export function RequireAdmin() {
+interface Props {
+  /** Quién entra; la API confirma el rol, nunca se lee del navegador. */
+  permite?: (cuenta: Cuenta) => boolean;
+  /** A dónde mandar a quien tiene sesión válida pero no este permiso. */
+  alNoPermitir?: string;
+}
+
+/** Deja pasar solo si la API confirma que el token es de alguien con el permiso pedido. */
+export function RequireAdmin({ permite = puedeRevisar, alNoPermitir }: Props) {
   const token = useToken();
   const cuenta = useQuery({
     queryKey: ['cuenta', token],
@@ -15,13 +22,15 @@ export function RequireAdmin() {
     enabled: token !== null,
     retry: false,
   });
-  const sinPermiso = cuenta.data !== undefined && !esAdmin(cuenta.data);
+  const sinPermiso = cuenta.data !== undefined && !puedeRevisar(cuenta.data);
+  const sinEstePermiso = cuenta.data !== undefined && !sinPermiso && !permite(cuenta.data);
 
   useEffect(() => {
     if (sinPermiso) guardarToken(null);
   }, [sinPermiso]);
 
   if (token === null || sinPermiso) return <Navigate to="/admin/login" replace />;
+  if (sinEstePermiso && alNoPermitir) return <Navigate to={alNoPermitir} replace />;
   if (cuenta.data) return <Outlet />;
 
   return (
@@ -39,3 +48,6 @@ export function RequireAdmin() {
     </main>
   );
 }
+
+/** Solo administradores (exámenes, curación, tareas del sistema); los revisores van a sus reportes. */
+export const soloAdmin = esAdmin;

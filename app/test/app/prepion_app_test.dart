@@ -46,6 +46,7 @@ void main() {
         ClavesPreferencias.horaEstudio: 19,
         ClavesPreferencias.minutoEstudio: 0,
         ClavesPreferencias.onboardingCompletado: true,
+        ClavesPreferencias.guiaVista: true, // ya vio la guía de uso
       });
       final testRouter = crearRouter();
 
@@ -65,6 +66,7 @@ void main() {
 
       // Verificar
       expect(find.text('Meta de hoy: 10 preguntas'), findsOneWidget);
+      expect(find.text('Cómo funciona Prepion'), findsNothing);
     },
   );
 }

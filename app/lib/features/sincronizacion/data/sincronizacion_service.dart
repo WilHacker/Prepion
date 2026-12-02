@@ -4,7 +4,11 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:prepion/features/practica/data/banco_local_service.dart';
+import 'package:prepion/features/practica/data/imagenes_cache_service.dart';
+import 'package:prepion/features/reportes/data/mis_reportes_repositorio.dart';
 import 'package:prepion/features/reportes/data/reportes_service.dart';
+import 'package:prepion/features/reportes/domain/reporte_enviado.dart';
+import 'package:prepion/features/simulacro/data/simulacro_repositorio.dart';
 import 'package:prepion/features/sincronizacion/data/sincronizacion_repositorio.dart';
 import 'package:prepion/shared/network/api_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +23,9 @@ class SincronizacionService {
     required this.bancoLocalService,
     required this.almacenamiento,
     this.reportesService,
+    this.imagenesCache,
+    this.misReportes,
+    this.simulacros,
   });
 
   final Dio clienteApi;
@@ -26,6 +33,9 @@ class SincronizacionService {
   final BancoLocalService bancoLocalService;
   final SharedPreferences almacenamiento;
   final ReportesService? reportesService;
+  final ImagenesCacheService? imagenesCache;
+  final MisReportesRepositorio? misReportes;
+  final SimulacroRepositorio? simulacros;
 
   /// Sincroniza respuestas locales pendientes hacia el servidor en lotes de máx 100.
   Future<int> sincronizarRespuestas() async {
@@ -100,6 +110,54 @@ class SincronizacionService {
     return false;
   }
 
+  /// Baja las imágenes del banco que aún no están en el teléfono.
+  ///
+  /// Se revisa en cada sincronización (no solo al bajar un banco nuevo) para
+  /// reintentar las que fallaron por falta de conexión.
+  Future<ResultadoImagenes> sincronizarImagenes() async {
+    final cache = imagenesCache;
+    if (cache == null) return const ResultadoImagenes();
+    return cache.descargarFaltantes(await bancoLocalService.rutasDeImagenes());
+  }
+
+  /// Baja el estado de los reportes propios y lo deja guardado para verlo sin red.
+  Future<bool> sincronizarEstadoDeReportes() async {
+    final repositorio = misReportes;
+    if (repositorio == null) return false;
+    try {
+      return !(await repositorio.obtener()).desdeCache;
+    } on ReportesNoDisponiblesError {
+      return false; // sin red y sin lista guardada: se reintenta en la próxima
+    }
+  }
+
+  /// Envía al servidor los simulacros guardados que aún no se han enviado.
+  /// Devuelve cuántos se enviaron; se detiene al primer fallo de red.
+  Future<int> sincronizarSimulacros() async {
+    final repositorio = simulacros;
+    if (repositorio == null) return 0;
+    var enviados = 0;
+    for (final simulacro in await repositorio.pendientesDeSincronizar()) {
+      try {
+        await clienteApi.post<Object?>(
+          '/simulacros',
+          data: cuerpoDeSimulacro(simulacro),
+        );
+        await repositorio.marcarSincronizado(simulacro.idSimulacro);
+        enviados++;
+      } on DioException catch (e) {
+        final codigo = e.response?.statusCode;
+        debugPrint(
+          'No se pudo enviar el simulacro ${simulacro.idSimulacro}: ${e.message}',
+        );
+        // 409/422: el servidor lo rechazó para siempre; reintentar no sirve.
+        if (codigo != 409 && codigo != 422) break;
+        await repositorio.marcarSincronizado(simulacro.idSimulacro);
+      }
+    }
+    return enviados;
+  }
+
   /// Obtiene los parámetros de dificultad/FSRS más recientes del servidor.
   Future<bool> sincronizarPaqueteConocimiento() async {
     try {
@@ -130,6 +188,9 @@ class SincronizacionService {
       await reportesService!.sincronizarPendientes();
     }
     await sincronizarBancoSiHayNuevaVersion();
+    await sincronizarImagenes();
+    await sincronizarEstadoDeReportes();
+    await sincronizarSimulacros();
     await sincronizarPaqueteConocimiento();
   }
 }
@@ -148,5 +209,8 @@ final sincronizacionServiceProvider = FutureProvider<SincronizacionService>((
     bancoLocalService: bancoService,
     almacenamiento: prefs,
     reportesService: reportesService,
+    imagenesCache: ref.watch(imagenesCacheServiceProvider),
+    misReportes: await ref.watch(misReportesRepositorioProvider.future),
+    simulacros: ref.watch(simulacroRepositorioProvider),
   );
 });

@@ -7,7 +7,10 @@ import 'package:prepion/features/practica/data/banco_local_service.dart';
 import 'package:prepion/features/practica/domain/banco_invalido_error.dart';
 import 'package:prepion/shared/database/app_database.dart';
 
-Map<String, Object?> _bancoDePrueba({String enunciado = 'Enunciado 1'}) => {
+Map<String, Object?> _bancoDePrueba({
+  String enunciado = 'Enunciado 1',
+  Object? verificada,
+}) => {
   'version': 1,
   'examenes': [
     {
@@ -32,6 +35,7 @@ Map<String, Object?> _bancoDePrueba({String enunciado = 'Enunciado 1'}) => {
       'explicacion': 'Porque sí.',
       'rutaImagen': null,
       'fuente': 'Examen de ingreso FCyT · 1.ª opción · 2-2026 · B18',
+      'verificada': ?verificada,
     },
   ],
 };
@@ -154,5 +158,36 @@ void main() {
 
     // Verificar
     expect(await baseDeDatos.select(baseDeDatos.examenes).get(), isEmpty);
+  });
+
+  test(
+    'guarda la marca verificada que trae el banco y por defecto es falsa',
+    () async {
+      final servicio = servicioCon(null);
+
+      await servicio.importarBanco(_bancoDePrueba(verificada: true));
+      final verificada = await baseDeDatos
+          .select(baseDeDatos.preguntas)
+          .getSingle();
+      await servicio.importarBanco(_bancoDePrueba());
+      final sinMarca = await baseDeDatos
+          .select(baseDeDatos.preguntas)
+          .getSingle();
+
+      expect(verificada.verificada, isTrue);
+      expect(
+        sinMarca.verificada,
+        isFalse,
+      ); // actualizar con un banco sin la marca la quita
+    },
+  );
+
+  test('rechaza una marca verificada que no es verdadero o falso', () async {
+    final servicio = servicioCon(null);
+
+    expect(
+      () => servicio.importarBanco(_bancoDePrueba(verificada: 'si')),
+      throwsA(isA<BancoInvalidoError>()),
+    );
   });
 }

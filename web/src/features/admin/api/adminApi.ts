@@ -1,5 +1,12 @@
 import { apiClient } from '../../../shared/api/apiClient';
+import { env } from '../../../shared/config/env';
 import type { EntradaCurada, PreguntaExtraida } from '../logica/curacion';
+import type {
+  EdicionPregunta,
+  EstadoReporte,
+  PendienteRevision,
+  PreguntaAdmin,
+} from '../logica/revision';
 
 // Recolectar y recalibrar tardan bastante más que una consulta normal.
 const ESPERA_RECOLECCION_MS = 180_000;
@@ -37,6 +44,8 @@ export interface Recalibracion {
 }
 
 export const esAdmin = (cuenta: Cuenta) => cuenta.rol === 'admin';
+/** Los administradores también revisan; los revisores solo revisan. */
+export const puedeRevisar = (cuenta: Cuenta) => cuenta.rol === 'admin' || cuenta.rol === 'revisor';
 
 export async function iniciarSesion(correo: string, contrasena: string) {
   const { data } = await apiClient.post<{ token: string; cuenta: Cuenta }>('/auth/login', {
@@ -136,5 +145,73 @@ export async function publicarPreguntas(archivo: string, preguntas: EntradaCurad
 
 export async function obtenerTemas() {
   const { data } = await apiClient.get<{ materia: string; temas: { nombre: string }[] }[]>('/temas');
+  return data;
+}
+
+export const urlImagenPregunta = (nombre: string) =>
+  `${env.apiUrl}/preguntas/imagenes/${encodeURIComponent(nombre)}`;
+
+export async function subirImagen(archivo: string, codigo: string, imagen: File) {
+  // El cuerpo es la imagen cruda; la API valida tipo, firma y tamaño.
+  const { data } = await apiClient.put<{ rutaImagen: string }>(
+    `${rutaExamen(archivo)}/preguntas/${encodeURIComponent(codigo)}/imagen`,
+    imagen,
+    { headers: { 'Content-Type': imagen.type }, timeout: ESPERA_DESCARGA_MS },
+  );
+  return data.rutaImagen;
+}
+
+export interface ReporteAdmin {
+  id: string;
+  preguntaId: string;
+  codigo: string | null;
+  enunciado: string | null;
+  motivo: string;
+  comentario: string | null;
+  estado: EstadoReporte;
+  nota: string | null;
+  creadoEn: string;
+}
+
+export async function listarReportes(estado: EstadoReporte) {
+  const { data } = await apiClient.get<ReporteAdmin[]>('/admin/reportes', { params: { estado } });
+  return data;
+}
+
+export async function cerrarReporte(id: string, estado: 'resuelto' | 'descartado', nota: string) {
+  const { data } = await apiClient.patch<ReporteAdmin>(`/admin/reportes/${id}`, {
+    estado,
+    nota: nota.trim() || null,
+  });
+  return data;
+}
+
+export async function obtenerPregunta(id: string) {
+  return (await apiClient.get<PreguntaAdmin>(`/admin/preguntas/${id}`)).data;
+}
+
+export async function corregirPregunta(id: string, cambios: Partial<EdicionPregunta>) {
+  const { data } = await apiClient.patch<{ version: number; pregunta: PreguntaAdmin }>(
+    `/admin/preguntas/${id}`,
+    cambios,
+    { timeout: ESPERA_ANALISIS_MS },
+  );
+  return data;
+}
+
+export async function revisionesPendientes() {
+  return (await apiClient.get<PendienteRevision[]>('/admin/revisiones/pendientes')).data;
+}
+
+export async function aprobarRevision(id: string, comentario: string) {
+  const { data } = await apiClient.post<{
+    aprobaciones: number;
+    verificada: boolean;
+    version: number | null;
+  }>(
+    `/admin/preguntas/${id}/aprobar-revision`,
+    { comentario: comentario.trim() || null },
+    { timeout: ESPERA_ANALISIS_MS },
+  );
   return data;
 }

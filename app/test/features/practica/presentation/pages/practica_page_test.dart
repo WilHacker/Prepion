@@ -20,6 +20,7 @@ Pregunta _pregunta(int n) => Pregunta(
   explicacion: 'Explicación $n',
   rutaImagen: null,
   fuente: 'Fuente $n',
+  verificada: false,
 );
 
 /// Repositorio en memoria: la prueba cubre la interfaz, no la base de datos.

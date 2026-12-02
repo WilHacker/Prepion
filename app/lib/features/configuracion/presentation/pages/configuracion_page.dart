@@ -176,6 +176,20 @@ class _ConfiguracionPageState extends ConsumerState<ConfiguracionPage> {
               onElegirHora: () => _seleccionarHoraRecordatorio(hora),
             ),
             const SizedBox(height: 16),
+            OutlinedButton.icon(
+              key: const Key('boton_guia_uso'),
+              onPressed: () => context.push('/guia'),
+              icon: const Icon(Icons.help_outline_rounded),
+              label: const Text('Guía de uso: cómo funciona'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              key: const Key('boton_mis_reportes'),
+              onPressed: () => context.push('/ajustes/reportes'),
+              icon: const Icon(Icons.flag_outlined),
+              label: const Text('Mis reportes de preguntas'),
+            ),
+            const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -292,11 +306,15 @@ class _TarjetaRecordatorioDiario extends StatelessWidget {
                   ],
                 ),
               ),
-              Switch.adaptive(
-                key: const Key('switch_recordatorio_diario'),
-                value: activo,
-                activeTrackColor: ColoresPrepion.azulCielo,
-                onChanged: onCambiarActivo,
+              // Sin etiqueta, un lector de pantalla lo leería como "interruptor" a secas.
+              Semantics(
+                label: 'Recordatorio diario',
+                child: Switch.adaptive(
+                  key: const Key('switch_recordatorio_diario'),
+                  value: activo,
+                  activeTrackColor: ColoresPrepion.azulCielo,
+                  onChanged: onCambiarActivo,
+                ),
               ),
             ],
           ),

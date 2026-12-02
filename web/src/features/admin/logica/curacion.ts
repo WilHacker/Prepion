@@ -15,6 +15,18 @@ export interface Borrador {
   respuesta: string;
   tema: string;
   explicacion: string;
+  /** Sin tocar = no existe la clave; nombre = imagen subida; `null` = quitar la publicada. */
+  imagen?: string | null;
+}
+
+export const TIPOS_IMAGEN = ['image/png', 'image/jpeg', 'image/webp'];
+export const MAX_BYTES_IMAGEN = 2 * 1024 * 1024;
+
+/** Mismas reglas que la API, para no subir un archivo que se rechazará. */
+export function problemaDeImagen({ type, size }: { type: string; size: number }): string | null {
+  if (!TIPOS_IMAGEN.includes(type)) return 'Solo se aceptan imágenes PNG, JPEG o WebP.';
+  if (size === 0 || size > MAX_BYTES_IMAGEN) return 'La imagen debe pesar entre 1 byte y 2 MB.';
+  return null;
 }
 
 export function borradorInicial(pregunta: PreguntaExtraida): Borrador {
@@ -44,7 +56,11 @@ export function problemaDe({ enunciado, opciones, respuesta }: Borrador): string
   return null;
 }
 
-export function aEntrada(pregunta: PreguntaExtraida, archivo: string, borrador: Borrador) {
+export function aEntrada(
+  pregunta: PreguntaExtraida,
+  archivo: string,
+  borrador: Borrador,
+): EntradaCurada {
   return {
     codigo: pregunta.codigo,
     respuesta: borrador.respuesta,
@@ -52,7 +68,18 @@ export function aEntrada(pregunta: PreguntaExtraida, archivo: string, borrador: 
     opciones: borrador.opciones.map((o) => o.trim()),
     tema: borrador.tema.trim() || pregunta.materia,
     explicacion: borrador.explicacion.trim() || explicacionPorDefecto(archivo),
+    // Si no se toca la imagen, el campo no viaja y la API conserva la publicada.
+    ...(borrador.imagen === undefined ? {} : { rutaImagen: borrador.imagen }),
   };
 }
 
-export type EntradaCurada = ReturnType<typeof aEntrada>;
+
+export interface EntradaCurada {
+  codigo: string;
+  respuesta: string;
+  enunciado: string;
+  opciones: string[];
+  tema: string;
+  explicacion: string;
+  rutaImagen?: string | null;
+}

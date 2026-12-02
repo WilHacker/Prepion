@@ -1,12 +1,18 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { NavLink, Outlet } from 'react-router-dom';
 import { guardarToken } from '../../../shared/auth/sesion';
+import { useToken } from '../../../shared/auth/useToken';
+import { esAdmin, obtenerCuenta } from '../api/adminApi';
 
 const enlace = ({ isActive }: { isActive: boolean }) =>
   `text-sm font-semibold ${isActive ? 'text-glow' : 'text-muted hover:text-glow'}`;
 
 export function AdminLayout() {
   const clienteConsultas = useQueryClient();
+  const token = useToken();
+  // La consulta ya la hizo RequireAdmin: aquí solo se lee de la caché.
+  const cuenta = useQuery({ queryKey: ['cuenta', token], queryFn: obtenerCuenta, enabled: token !== null });
+  const admin = cuenta.data !== undefined && esAdmin(cuenta.data);
 
   function salir() {
     guardarToken(null);
@@ -22,11 +28,21 @@ export function AdminLayout() {
             <span className="font-bold">Prepion · Administración</span>
           </div>
           <nav aria-label="Administración" className="flex items-center gap-5">
-            <NavLink to="/admin" end className={enlace}>
-              Resumen
+            {admin && (
+              <NavLink to="/admin" end className={enlace}>
+                Resumen
+              </NavLink>
+            )}
+            {admin && (
+              <NavLink to="/admin/examenes" className={enlace}>
+                Exámenes
+              </NavLink>
+            )}
+            <NavLink to="/admin/reportes" className={enlace}>
+              Reportes
             </NavLink>
-            <NavLink to="/admin/examenes" className={enlace}>
-              Exámenes
+            <NavLink to="/admin/revisiones" className={enlace}>
+              Revisiones
             </NavLink>
             <button type="button" onClick={salir} className="text-sm font-semibold text-sky">
               Cerrar sesión

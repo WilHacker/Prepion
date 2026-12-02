@@ -28,6 +28,7 @@ services:
       # Token opcional para disparar recolección/recalibración por HTTP; la API también tiene programador interno.
       RECOLECCION_TOKEN: ${RECOLECCION_TOKEN}
       EXAMENES_PDF_DIR: /srv/data/examenes_pdf
+      IMAGENES_PREGUNTAS_DIR: /srv/data/imagenes_preguntas
       PROGRAMADOR_ACTIVO: ${PROGRAMADOR_ACTIVO:-true}
       RECOLECCION_MESES: ${RECOLECCION_MESES:-12,1,2,6,7,8}
       RECOLECCION_CADA_DIAS: ${RECOLECCION_CADA_DIAS:-7}

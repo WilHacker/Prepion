@@ -68,6 +68,7 @@ void main() {
     respuesta: 'A',
     explicacion: 'Expl 1',
     fuente: 'Fuente 1',
+    verificada: false,
   );
   const p2 = Pregunta(
     id: 'p2',
@@ -79,6 +80,7 @@ void main() {
     respuesta: 'B',
     explicacion: 'Expl 2',
     fuente: 'Fuente 2',
+    verificada: false,
   );
 
   test('carga preguntas y avanza en la sesion libre', () async {

@@ -11,6 +11,7 @@ abstract final class ClavesPreferencias {
   static const String minutoEstudio = 'hora_estudio_minuto';
   static const String onboardingCompletado = 'onboarding_completado';
   static const String recordatorioActivo = 'recordatorio_activo';
+  static const String guiaVista = 'guia_vista';
 }
 
 /// Implementación local de preferencias respaldada por `shared_preferences`.
@@ -43,6 +44,7 @@ class RepositorioPreferenciasLocal implements RepositorioPreferencias {
         _prefs.getBool(ClavesPreferencias.onboardingCompletado) ?? false;
     final recordatorioActivo =
         _prefs.getBool(ClavesPreferencias.recordatorioActivo) ?? true;
+    final guiaVista = _prefs.getBool(ClavesPreferencias.guiaVista) ?? false;
 
     return PreferenciasEstudio(
       idUsuarioLocal: idUsuario,
@@ -52,6 +54,7 @@ class RepositorioPreferenciasLocal implements RepositorioPreferencias {
       minutoEstudio: minutoEstudio.clamp(0, 59),
       onboardingCompletado: onboardingCompletado,
       recordatorioActivo: recordatorioActivo,
+      guiaVista: guiaVista,
     );
   }
 
@@ -85,5 +88,6 @@ class RepositorioPreferenciasLocal implements RepositorioPreferencias {
       ClavesPreferencias.recordatorioActivo,
       preferencias.recordatorioActivo,
     );
+    await _prefs.setBool(ClavesPreferencias.guiaVista, preferencias.guiaVista);
   }
 }

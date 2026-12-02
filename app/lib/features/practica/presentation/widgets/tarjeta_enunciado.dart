@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:prepion/app/theme.dart';
 
 /// Enunciado de una pregunta: texto o, si tiene fórmulas o figuras, su recorte
 /// en imagen con zoom de pellizco. Siempre cita la fuente oficial.
@@ -10,6 +11,7 @@ class TarjetaEnunciado extends StatelessWidget {
     required this.enunciado,
     required this.fuente,
     this.imagen,
+    this.verificada = false,
     super.key,
   });
 
@@ -18,6 +20,9 @@ class TarjetaEnunciado extends StatelessWidget {
 
   /// Recorte de la pregunta; por ejemplo `AssetImage(pregunta.rutaImagen)`.
   final ImageProvider<Object>? imagen;
+
+  /// Dos revisores distintos aprobaron esta pregunta.
+  final bool verificada;
 
   static const _zoomMaximo = 4.0;
 
@@ -38,6 +43,27 @@ class TarjetaEnunciado extends StatelessWidget {
                 color: tema.colorScheme.onSurfaceVariant,
               ),
             ),
+            if (verificada) ...[
+              const SizedBox(height: 6),
+              Row(
+                key: const Key('insignia_verificada'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.verified_rounded,
+                    size: 16,
+                    color: context.tokens.azul,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Verificada',
+                    style: tema.textTheme.labelSmall?.copyWith(
+                      color: context.tokens.azul,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),

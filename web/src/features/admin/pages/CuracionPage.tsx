@@ -34,6 +34,7 @@ function Curacion({ archivo }: { archivo: string }) {
   });
 
   const marcadas = (preguntas.data ?? []).filter((p) => borradorDe(p).respuesta);
+  const conImagen = marcadas.filter((p) => borradorDe(p).imagen);
   const conProblemas = marcadas.filter((p) => problemaDe(borradorDe(p)));
   const nombresDeTema = new Set((temas.data ?? []).flatMap((m) => m.temas.map((t) => t.nombre)));
 
@@ -66,6 +67,7 @@ function Curacion({ archivo }: { archivo: string }) {
           {preguntas.data?.map((p) => (
             <TarjetaCuracion
               key={p.codigo}
+              archivo={archivo}
               pregunta={p}
               borrador={borradorDe(p)}
               listaTemas={LISTA_TEMAS}
@@ -83,6 +85,9 @@ function Curacion({ archivo }: { archivo: string }) {
             >
               {publicar.isPending ? 'Publicando…' : `Publicar ${marcadas.length} ${marcadas.length === 1 ? 'pregunta' : 'preguntas'}`}
             </button>
+            <p className="mt-2 text-sm text-muted">
+              {conImagen.length} de {marcadas.length} con imagen adjunta
+            </p>
             {conProblemas.length > 0 && (
               <p className="mt-2 text-sm text-gold">
                 Corrige antes de publicar: {conProblemas.map((p) => p.codigo).join(', ')}

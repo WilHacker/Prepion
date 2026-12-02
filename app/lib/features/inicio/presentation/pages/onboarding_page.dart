@@ -91,7 +91,8 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
             minutoEstudio: _horaEstudio!.minute,
           );
       if (mounted) {
-        context.go('/inicio');
+        // La puerta de entrada decide: guía la primera vez, inicio después.
+        context.go('/');
       }
     } finally {
       if (mounted) {

@@ -47,12 +47,18 @@ void main() {
       await tester.tap(find.byKey(const Key('boton_empezar_practicar')));
       await tester.pumpAndSettle();
 
+      // Tras el onboarding aparece la guía de uso, que se puede saltar con 1 toque.
+      expect(find.text('Cómo funciona Prepion'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('boton_omitir_guia')));
+      await tester.pumpAndSettle();
+
       // Verificar navegación a InicioPage y persistencia local
       expect(find.text('Meta de hoy: 20 preguntas'), findsOneWidget);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString(ClavesPreferencias.idUsuarioLocal), uuidFijo);
       expect(prefs.getInt(ClavesPreferencias.metaDiaria), 20);
       expect(prefs.getBool(ClavesPreferencias.onboardingCompletado), isTrue);
+      expect(prefs.getBool(ClavesPreferencias.guiaVista), isTrue);
     },
   );
 

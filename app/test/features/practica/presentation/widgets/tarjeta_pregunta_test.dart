@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prepion/app/theme.dart';
+import 'package:prepion/features/practica/data/imagenes_cache_service.dart';
 import 'package:prepion/features/practica/presentation/widgets/tarjeta_pregunta.dart';
 import 'package:prepion/shared/database/app_database.dart';
 
@@ -15,11 +18,16 @@ Pregunta _pregunta({String? rutaImagen}) => Pregunta(
   explicacion: 'La homeostasis.',
   rutaImagen: rutaImagen,
   fuente: 'Fuente de prueba',
+  verificada: false,
 );
 
-Widget _envolver(Widget hijo) => MaterialApp(
-  home: Scaffold(body: SingleChildScrollView(child: hijo)),
-);
+Widget _envolver(Widget hijo, {List<Override> overrides = const []}) =>
+    ProviderScope(
+      overrides: overrides,
+      child: MaterialApp(
+        home: Scaffold(body: SingleChildScrollView(child: hijo)),
+      ),
+    );
 
 OutlinedButton _boton(WidgetTester tester, String texto) =>
     tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, texto));
@@ -140,4 +148,50 @@ void main() {
     expect(find.text('B) Homeostasis'), findsNothing);
     expect(find.widgetWithText(OutlinedButton, 'B'), findsOneWidget);
   });
+
+  testWidgets('muestra el texto de las opciones si la imagen aún no se bajó', (
+    tester,
+  ) async {
+    // Preparar: una imagen de la API que no está ni en caché ni en el APK.
+    await tester.pumpWidget(
+      _envolver(
+        TarjetaPregunta(
+          pregunta: _pregunta(rutaImagen: 'examen_A1_ab12cd34.png'),
+          onElegir: (_) {},
+          onNoSe: () {},
+        ),
+        overrides: [
+          imagenDePreguntaProvider('examen_A1_ab12cd34.png')
+              .overrideWith((ref) => null),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verificar: sin imagen, la pregunta se puede responder con su texto.
+    expect(find.text('B) Homeostasis'), findsOneWidget);
+  });
+
+  testWidgets(
+    'en modo examen resalta lo elegido sin revelar la respuesta correcta',
+    (tester) async {
+      await tester.pumpWidget(
+        _envolver(
+          TarjetaPregunta(
+            pregunta: _pregunta(),
+            modoExamen: true,
+            letraElegida: 'C',
+            onElegir: (_) {},
+            onNoSe: () {},
+          ),
+        ),
+      );
+
+      expect(find.byIcon(Icons.radio_button_checked_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.check_circle_rounded), findsNothing);
+      expect(find.byIcon(Icons.cancel_rounded), findsNothing);
+      expect(find.text('Dejar en blanco'), findsOneWidget);
+      expect(find.text('No sé'), findsNothing);
+    },
+  );
 }

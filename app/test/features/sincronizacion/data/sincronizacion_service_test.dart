@@ -1,7 +1,14 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prepion/features/practica/data/banco_local_service.dart';
+import 'package:prepion/features/practica/data/imagenes_cache_service.dart';
+import 'package:prepion/features/reportes/data/mis_reportes_repositorio.dart';
+import 'package:prepion/features/simulacro/data/simulacro_repositorio.dart';
+import 'package:prepion/features/simulacro/domain/simulacro.dart';
 import 'package:prepion/features/sincronizacion/data/sincronizacion_repositorio.dart';
 import 'package:prepion/features/sincronizacion/data/sincronizacion_service.dart';
 import 'package:prepion/shared/database/app_database.dart';
@@ -225,5 +232,284 @@ void main() {
 
     final versionFinal = prefs.getInt(claveVersionBancoLocal);
     expect(versionFinal, 2);
+  });
+
+  test(
+    'baja las imágenes del banco que faltan, también sin banco nuevo',
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      await (db.update(db.preguntas)..where((p) => p.id.equals('p1'))).write(
+        const PreguntasCompanion(rutaImagen: Value('ex_A1_ab12cd34.png')),
+      );
+      final pedidos = <String>[];
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            pedidos.add(options.path);
+            handler.resolve(
+              Response<List<int>>(
+                requestOptions: options,
+                statusCode: 200,
+                data: <int>[1, 2, 3],
+              ),
+            );
+          },
+        ),
+      );
+      final carpeta = await Directory.systemTemp.createTemp('sync_imagenes');
+      addTearDown(() => carpeta.delete(recursive: true));
+      final servicio = SincronizacionService(
+        clienteApi: dio,
+        repositorio: repo,
+        bancoLocalService: bancoService,
+        almacenamiento: prefs,
+        imagenesCache: ImagenesCacheService(
+          cliente: dio,
+          carpeta: () async => carpeta,
+        ),
+      );
+
+      final resultado = await servicio.sincronizarImagenes();
+
+      expect(resultado.descargadas, 1);
+      expect(pedidos, ['/preguntas/imagenes/ex_A1_ab12cd34.png']);
+    },
+  );
+
+  test('sin servicio de imágenes no descarga nada', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final servicio = SincronizacionService(
+      clienteApi: dio,
+      repositorio: repo,
+      bancoLocalService: bancoService,
+      almacenamiento: prefs,
+    );
+
+    expect((await servicio.sincronizarImagenes()).descargadas, 0);
+  });
+
+  test('guarda el estado de los reportes propios al sincronizar', () async {
+    final prefs = await SharedPreferences.getInstance();
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) => handler.resolve(
+          Response<List<Object?>>(
+            requestOptions: options,
+            statusCode: 200,
+            data: [
+              {
+                'id': 'r1',
+                'preguntaId': 'p1',
+                'motivo': 'otro',
+                'estado': 'resuelto',
+                'nota': 'Corregida',
+                'creadoEn': '2026-11-30T15:00:00Z',
+              },
+            ],
+          ),
+        ),
+      ),
+    );
+    final servicio = SincronizacionService(
+      clienteApi: dio,
+      repositorio: repo,
+      bancoLocalService: bancoService,
+      almacenamiento: prefs,
+      misReportes: MisReportesRepositorio(dio, prefs),
+    );
+
+    expect(await servicio.sincronizarEstadoDeReportes(), isTrue);
+    expect(prefs.getString(claveCacheMisReportes), contains('Corregida'));
+  });
+
+  test(
+    'sin red ni lista guardada la sincronización de reportes no falla',
+    () async {
+      final prefs = await SharedPreferences.getInstance();
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) => handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.connectionError,
+            ),
+          ),
+        ),
+      );
+      final servicio = SincronizacionService(
+        clienteApi: dio,
+        repositorio: repo,
+        bancoLocalService: bancoService,
+        almacenamiento: prefs,
+        misReportes: MisReportesRepositorio(dio, prefs),
+      );
+
+      expect(await servicio.sincronizarEstadoDeReportes(), isFalse);
+    },
+  );
+
+  test('sin repositorio de reportes no sincroniza su estado', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final servicio = SincronizacionService(
+      clienteApi: dio,
+      repositorio: repo,
+      bancoLocalService: bancoService,
+      almacenamiento: prefs,
+    );
+
+    expect(await servicio.sincronizarEstadoDeReportes(), isFalse);
+  });
+
+  group('simulacros', () {
+    late SimulacroRepositorio simulacros;
+
+    Future<void> guardar(String id, DateTime fin) => simulacros.guardar(
+      idSimulacro: id,
+      modo: ModoSimulacro.rapido,
+      resultado: const ResultadoSimulacro(
+        correctas: 6,
+        total: 10,
+        puntaje: 60,
+        aprobado: true,
+        porMateria: [
+          ResultadoMateria(materia: 'Física', correctas: 6, total: 10),
+        ],
+      ),
+      tiempo: const Duration(minutes: 30),
+      entregaAutomatica: false,
+      finalizadoEn: fin,
+    );
+
+    SincronizacionService servicio(SharedPreferences prefs) =>
+        SincronizacionService(
+          clienteApi: dio,
+          repositorio: repo,
+          bancoLocalService: bancoService,
+          almacenamiento: prefs,
+          simulacros: simulacros,
+        );
+
+    setUp(() => simulacros = SimulacroRepositorio(db));
+
+    test('envía los pendientes en orden y los marca como enviados', () async {
+      await guardar('b', DateTime.utc(2026, 12, 1));
+      await guardar('a', DateTime.utc(2026, 11, 30));
+      final cuerpos = <Object?>[];
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            expect(options.path, '/simulacros');
+            cuerpos.add(options.data);
+            handler.resolve(
+              Response<Object?>(requestOptions: options, statusCode: 201),
+            );
+          },
+        ),
+      );
+
+      final enviados = await servicio(await SharedPreferences.getInstance())
+          .sincronizarSimulacros();
+
+      expect(enviados, 2);
+      expect(
+        [for (final c in cuerpos) (c! as Map<String, Object?>)['idSimulacro']],
+        ['a', 'b'],
+      );
+      expect(await simulacros.pendientesDeSincronizar(), isEmpty);
+    });
+
+    test('sin red se detiene y deja todo pendiente para la próxima', () async {
+      await guardar('a', DateTime.utc(2026, 11, 30));
+      await guardar('b', DateTime.utc(2026, 12, 1));
+      var intentos = 0;
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            intentos++;
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.connectionError,
+              ),
+            );
+          },
+        ),
+      );
+
+      final enviados = await servicio(await SharedPreferences.getInstance())
+          .sincronizarSimulacros();
+
+      expect(enviados, 0);
+      expect(intentos, 1); // no insiste con el segundo
+      expect(await simulacros.pendientesDeSincronizar(), hasLength(2));
+    });
+
+    test('si el servidor lo rechaza para siempre (422) no lo reintenta y sigue con el resto', () async {
+      await guardar('malo', DateTime.utc(2026, 11, 30));
+      await guardar('bueno', DateTime.utc(2026, 12, 1));
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) {
+            final id = (options.data as Map<String, Object?>)['idSimulacro'];
+            if (id == 'malo') {
+              return handler.reject(
+                DioException(
+                  requestOptions: options,
+                  type: DioExceptionType.badResponse,
+                  response: Response<void>(
+                    requestOptions: options,
+                    statusCode: 422,
+                  ),
+                ),
+              );
+            }
+            handler.resolve(
+              Response<Object?>(requestOptions: options, statusCode: 201),
+            );
+          },
+        ),
+      );
+
+      final enviados = await servicio(await SharedPreferences.getInstance())
+          .sincronizarSimulacros();
+
+      expect(enviados, 1);
+      expect(await simulacros.pendientesDeSincronizar(), isEmpty);
+    });
+
+    test('un error 500 se reintenta más tarde', () async {
+      await guardar('a', DateTime.utc(2026, 11, 30));
+      dio.interceptors.add(
+        InterceptorsWrapper(
+          onRequest: (options, handler) => handler.reject(
+            DioException(
+              requestOptions: options,
+              type: DioExceptionType.badResponse,
+              response: Response<void>(
+                requestOptions: options,
+                statusCode: 500,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await servicio(await SharedPreferences.getInstance())
+          .sincronizarSimulacros();
+
+      expect(await simulacros.pendientesDeSincronizar(), hasLength(1));
+    });
+
+    test('sin repositorio de simulacros no hace nada', () async {
+      final prefs = await SharedPreferences.getInstance();
+      final sin = SincronizacionService(
+        clienteApi: dio,
+        repositorio: repo,
+        bancoLocalService: bancoService,
+        almacenamiento: prefs,
+      );
+
+      expect(await sin.sincronizarSimulacros(), 0);
+    });
   });
 }

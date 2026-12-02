@@ -123,4 +123,29 @@ void main() {
       expect(resultado.fechasTentativasExamen, isNotEmpty);
     },
   );
+
+  test(
+    'la guía de uso arranca sin ver y la marca se guarda y se recupera',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final repo = RepositorioPreferenciasLocal(prefs);
+      final base = PreferenciasEstudio(
+        idUsuarioLocal: 'u1',
+        fechaExamen: DateTime(2027, 1, 25),
+        metaDiaria: 10,
+        horaEstudio: 19,
+        minutoEstudio: 0,
+        onboardingCompletado: true,
+      );
+
+      await repo.guardar(base);
+      expect((await repo.cargar())!.guiaVista, isFalse);
+
+      await repo.guardar(base.copyWith(guiaVista: true));
+      expect((await repo.cargar())!.guiaVista, isTrue);
+      expect(prefs.getBool(ClavesPreferencias.guiaVista), isTrue);
+      expect(base.copyWith(metaDiaria: 5).guiaVista, isFalse);
+    },
+  );
 }

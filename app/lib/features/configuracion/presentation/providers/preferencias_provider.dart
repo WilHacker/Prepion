@@ -62,6 +62,8 @@ class PreferenciasEstudioNotifier extends AsyncNotifier<PreferenciasEstudio?> {
       onboardingCompletado: true,
       recordatorioActivo:
           recordatorioActivo ?? actual?.recordatorioActivo ?? true,
+      // Cambiar las metas desde Ajustes no vuelve a mostrar la guía.
+      guiaVista: actual?.guiaVista ?? false,
     );
 
     await repositorio.guardar(nuevas);
@@ -77,6 +79,18 @@ class PreferenciasEstudioNotifier extends AsyncNotifier<PreferenciasEstudio?> {
       metaDiaria: nuevas.metaDiaria,
     );
     return nuevas;
+  }
+
+  /// Recuerda que ya vio la guía de uso para no volver a mostrarla sola.
+  Future<void> marcarGuiaVista() async {
+    final actual = state.asData?.value;
+    if (actual == null || actual.guiaVista) {
+      return;
+    }
+    final repositorio = await ref.read(repositorioPreferenciasProvider.future);
+    final nuevas = actual.copyWith(guiaVista: true);
+    await repositorio.guardar(nuevas);
+    state = AsyncData<PreferenciasEstudio?>(nuevas);
   }
 
   /// Actualiza las metas de estudio desde Ajustes conservando la identidad local.

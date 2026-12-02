@@ -6,6 +6,7 @@ import 'package:prepion/shared/database/banco_tablas.dart';
 import 'package:prepion/shared/database/opciones_converter.dart';
 import 'package:prepion/shared/database/practica_tablas.dart';
 import 'package:prepion/shared/database/reportes_tablas.dart';
+import 'package:prepion/shared/database/simulacro_tablas.dart';
 import 'package:prepion/shared/database/sincronizacion_tablas.dart';
 
 part 'app_database.g.dart';
@@ -20,6 +21,7 @@ part 'app_database.g.dart';
     RespuestasLocales,
     ColaSincronizacion,
     ColaReportes,
+    SimulacrosLocales,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -27,7 +29,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'prepion'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -58,11 +60,48 @@ class AppDatabase extends _$AppDatabase {
         );
         await migrador.createTable(colaReportes);
       }
+      // La insignia "Verificada" llega en la 6.
+      if (desde < 6) {
+        await _agregarColumnaSiFalta(
+          migrador,
+          'preguntas',
+          'verificada',
+          preguntas,
+          preguntas.verificada,
+        );
+      }
+      // El historial de simulacros llega en la 7.
+      if (desde < 7) {
+        await _crearTablaSiFalta(
+          migrador,
+          'simulacros_locales',
+          simulacrosLocales,
+        );
+      }
     },
     beforeOpen: (detalles) async {
       await customStatement('PRAGMA foreign_keys = ON');
     },
   );
+
+  /// Agrega la columna solo si la tabla existe y aún no la tiene (una tabla
+  /// creada en esta misma migración ya nace con ella).
+  Future<void> _agregarColumnaSiFalta(
+    Migrator migrador,
+    String nombreTabla,
+    String nombreColumna,
+    TableInfo<Table, Object?> tabla,
+    GeneratedColumn<Object> columna,
+  ) async {
+    final columnas = await customSelect("PRAGMA table_info('$nombreTabla')")
+        .get();
+    final existe = columnas.any(
+      (fila) => fila.read<String>('name') == nombreColumna,
+    );
+    if (columnas.isNotEmpty && !existe) {
+      await migrador.addColumn(tabla, columna);
+    }
+  }
 
   Future<void> _crearTablaSiFalta(
     Migrator migrador,

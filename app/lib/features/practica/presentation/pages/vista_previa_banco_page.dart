@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:prepion/features/practica/data/imagenes_cache_service.dart';
 import 'package:prepion/features/practica/presentation/providers/preguntas_banco_provider.dart';
 import 'package:prepion/features/practica/presentation/widgets/tarjeta_enunciado.dart';
 import 'package:prepion/shared/database/app_database.dart';
@@ -36,22 +37,27 @@ class VistaPreviaBancoPage extends ConsumerWidget {
   }
 }
 
-class _ItemPregunta extends StatefulWidget {
+class _ItemPregunta extends ConsumerStatefulWidget {
   const _ItemPregunta({required this.pregunta});
 
   final Pregunta pregunta;
 
   @override
-  State<_ItemPregunta> createState() => _ItemPreguntaState();
+  ConsumerState<_ItemPregunta> createState() => _ItemPreguntaState();
 }
 
-class _ItemPreguntaState extends State<_ItemPregunta> {
+class _ItemPreguntaState extends ConsumerState<_ItemPregunta> {
   bool _muestraRespuesta = false;
 
   @override
   Widget build(BuildContext context) {
     final pregunta = widget.pregunta;
     final rutaImagen = pregunta.rutaImagen;
+    final resuelta = rutaImagen == null
+        ? null
+        : ref.watch(imagenDePreguntaProvider(rutaImagen));
+    final sinImagen =
+        rutaImagen == null || (resuelta!.hasValue && resuelta.value == null);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Column(
@@ -60,11 +66,12 @@ class _ItemPreguntaState extends State<_ItemPregunta> {
           TarjetaEnunciado(
             enunciado: pregunta.enunciado,
             fuente: pregunta.fuente,
-            imagen: rutaImagen == null ? null : AssetImage(rutaImagen),
+            imagen: resuelta?.value,
+            verificada: pregunta.verificada,
           ),
           const SizedBox(height: 8),
           // El recorte ya muestra las opciones: aquí solo van las letras.
-          if (rutaImagen == null) _opcionesConTexto() else _soloLetras(),
+          if (sinImagen) _opcionesConTexto() else _soloLetras(),
           TextButton(
             onPressed: () =>
                 setState(() => _muestraRespuesta = !_muestraRespuesta),

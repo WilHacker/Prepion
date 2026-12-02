@@ -46,6 +46,8 @@ class Preguntas extends Table {
   TextColumn get rutaImagen => text().nullable()();
   // Cita visible, por ejemplo "Examen de ingreso FCyT · 1.ª opción · 2-2026 · B18".
   TextColumn get fuente => text()();
+  // Dos revisores distintos aprobaron este contenido (insignia "Verificada").
+  BoolColumn get verificada => boolean().withDefault(const Constant(false))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

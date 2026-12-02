@@ -1,9 +1,11 @@
+import { SelectorImagen } from './SelectorImagen';
 import { LETRAS, problemaDe, type Borrador, type PreguntaExtraida } from '../logica/curacion';
 
 const CAMPO =
   'w-full rounded-lg border border-white/10 bg-canvas px-3 py-2 text-sm text-ink focus:border-sky';
 
 interface Props {
+  archivo: string;
   pregunta: PreguntaExtraida;
   borrador: Borrador;
   listaTemas: string;
@@ -12,7 +14,7 @@ interface Props {
 }
 
 export function TarjetaCuracion(props: Props) {
-  const { pregunta, borrador, listaTemas, explicacionSugerida, alCambiar } = props;
+  const { archivo, pregunta, borrador, listaTemas, explicacionSugerida, alCambiar } = props;
   const { codigo } = pregunta;
   const problema = borrador.respuesta ? problemaDe(borrador) : null;
 
@@ -23,10 +25,16 @@ export function TarjetaCuracion(props: Props) {
       </legend>
       {pregunta.requiereImagen && (
         <p className="mb-3 text-sm text-gold">
-          Usa fórmula o figura: revisa el PDF. Todavía no se puede adjuntar la imagen.
+          Usa fórmula o figura: revisa el PDF y sube el recorte de la pregunta.
         </p>
       )}
-      <label className="block text-sm text-muted">
+      <SelectorImagen
+        archivo={archivo}
+        codigo={codigo}
+        imagen={borrador.imagen}
+        alCambiar={(imagen) => alCambiar({ imagen })}
+      />
+      <label className="mt-3 block text-sm text-muted">
         Enunciado
         <textarea
           value={borrador.enunciado}

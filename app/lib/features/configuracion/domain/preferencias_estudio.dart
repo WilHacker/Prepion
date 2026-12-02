@@ -52,6 +52,7 @@ class PreferenciasEstudio {
     required this.minutoEstudio,
     required this.onboardingCompletado,
     this.recordatorioActivo = true,
+    this.guiaVista = false,
   });
 
   final String idUsuarioLocal;
@@ -61,6 +62,9 @@ class PreferenciasEstudio {
   final int minutoEstudio;
   final bool onboardingCompletado;
   final bool recordatorioActivo;
+
+  /// Ya vio (o saltó) la guía de uso que se muestra una sola vez tras el onboarding.
+  final bool guiaVista;
 
   String get horaEstudioFormateada =>
       formatearHoraEstudio(horaEstudio, minutoEstudio);
@@ -92,6 +96,7 @@ class PreferenciasEstudio {
     int? minutoEstudio,
     bool? onboardingCompletado,
     bool? recordatorioActivo,
+    bool? guiaVista,
   }) {
     return PreferenciasEstudio(
       idUsuarioLocal: idUsuarioLocal ?? this.idUsuarioLocal,
@@ -101,6 +106,7 @@ class PreferenciasEstudio {
       minutoEstudio: minutoEstudio ?? this.minutoEstudio,
       onboardingCompletado: onboardingCompletado ?? this.onboardingCompletado,
       recordatorioActivo: recordatorioActivo ?? this.recordatorioActivo,
+      guiaVista: guiaVista ?? this.guiaVista,
     );
   }
 }

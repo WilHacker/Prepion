@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:prepion/app/theme.dart';
+import 'package:prepion/features/practica/data/imagenes_cache_service.dart';
 import 'package:prepion/features/practica/presentation/widgets/tarjeta_enunciado.dart';
 import 'package:prepion/shared/database/app_database.dart';
 
@@ -9,13 +11,14 @@ const letrasDeOpcion = ['A', 'B', 'C', 'D', 'E'];
 ///
 /// Al responder ([muestraClave]) se bloquean los botones y se marca la opción
 /// correcta en azul y, si falló, la elegida en naranja, cada una con su ícono.
-class TarjetaPregunta extends StatelessWidget {
+class TarjetaPregunta extends ConsumerWidget {
   const TarjetaPregunta({
     required this.pregunta,
     required this.onElegir,
     required this.onNoSe,
     this.letraElegida,
     this.muestraClave = false,
+    this.modoExamen = false,
     super.key,
   });
 
@@ -25,9 +28,19 @@ class TarjetaPregunta extends StatelessWidget {
   final String? letraElegida;
   final bool muestraClave;
 
+  /// Examen: la opción elegida se resalta sin revelar si es la correcta, se
+  /// puede cambiar y "No sé" pasa a ser "Dejar en blanco".
+  final bool modoExamen;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final rutaImagen = pregunta.rutaImagen;
+    final resuelta = rutaImagen == null
+        ? null
+        : ref.watch(imagenDePreguntaProvider(rutaImagen));
+    // Con la imagen aún sin bajar (sin conexión) se muestra el texto de las opciones.
+    final sinImagen =
+        rutaImagen == null || (resuelta!.hasValue && resuelta.value == null);
     final cantidad = pregunta.opciones.length.clamp(0, letrasDeOpcion.length);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -35,11 +48,12 @@ class TarjetaPregunta extends StatelessWidget {
         TarjetaEnunciado(
           enunciado: pregunta.enunciado,
           fuente: pregunta.fuente,
-          imagen: rutaImagen == null ? null : AssetImage(rutaImagen),
+          imagen: resuelta?.value,
+          verificada: pregunta.verificada,
         ),
         const SizedBox(height: 12),
         // El recorte ya muestra las opciones: aquí solo van las letras.
-        if (rutaImagen == null)
+        if (sinImagen)
           for (var i = 0; i < cantidad; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -66,7 +80,7 @@ class TarjetaPregunta extends StatelessWidget {
         const SizedBox(height: 4),
         TextButton(
           onPressed: muestraClave ? null : onNoSe,
-          child: const Text('No sé'),
+          child: Text(modoExamen ? 'Dejar en blanco' : 'No sé'),
         ),
       ],
     );
@@ -80,19 +94,27 @@ class TarjetaPregunta extends StatelessWidget {
   }) {
     final esCorrecta = muestraClave && letra == pregunta.respuesta;
     final esFallada = muestraClave && letra == letraElegida && !esCorrecta;
-    final fondo = esCorrecta
+    final esElegida = modoExamen && !muestraClave && letra == letraElegida;
+    final fondo = esCorrecta || esElegida
         ? ColoresPrepion.tinteCorrecto
         : esFallada
         ? ColoresPrepion.tinteIncorrecto
         : null;
-    final borde = esCorrecta
+    final borde = esCorrecta || esElegida
         ? context.tokens.azul
         : esFallada
         ? context.tokens.naranja
         : context.tokens.borde;
     // Además del color, un ícono indica cuál es la correcta y cuál falló.
     final tamanoIcono = alinearIzquierda ? 22.0 : 16.0;
-    final icono = esCorrecta
+    final icono = esElegida
+        ? Icon(
+            Icons.radio_button_checked_rounded,
+            size: tamanoIcono,
+            color: context.tokens.azul,
+            semanticLabel: 'Opción elegida',
+          )
+        : esCorrecta
         ? Icon(
             Icons.check_circle_rounded,
             size: tamanoIcono,
